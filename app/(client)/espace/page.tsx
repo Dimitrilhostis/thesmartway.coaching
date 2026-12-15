@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import ProgrammeView from '@/components/client/espace/ProgrammeView'
+import ProgrammeView from '@/components/client/espace/ProgramView'
 
 export default async function EspaceProgrammePage() {
   const supabase = await createClient()

@@ -7,22 +7,24 @@ import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-04-10' })
-const resend = new Resend(process.env.RESEND_API_KEY)
-
-// Client admin Supabase (service role) — bypass RLS pour les inserts d'orders
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
-
 export async function POST(req: Request) {
+  const stripeSecretKey = process.env.STRIPE_SECRET_KEY
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  if (!stripeSecretKey || !webhookSecret || !supabaseUrl || !serviceRoleKey) {
+    return NextResponse.json({ error: 'Missing Stripe or Supabase configuration' }, { status: 500 })
+  }
+
+  const stripe = new Stripe(stripeSecretKey, { apiVersion: '2024-04-10' })
+  const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey)
   const body      = await req.text()
   const signature = req.headers.get('stripe-signature')!
 
   let event: Stripe.Event
   try {
-    event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET!)
+    event = stripe.webhooks.constructEvent(body, signature, webhookSecret)
   } catch {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
   }
@@ -89,7 +91,10 @@ export async function POST(req: Request) {
       </tr>
     `).join('')
 
-    await resend.emails.send({
+    const resendApiKey = process.env.RESEND_API_KEY
+    if (resendApiKey) {
+      const resend = new Resend(resendApiKey)
+      await resend.emails.send({
       from:    'The Smart Way <no-reply@thesmartway.fr>',
       to:      customerEmail,
       subject: `Votre achat est confirmé — The Smart Way`,
@@ -116,6 +121,9 @@ export async function POST(req: Request) {
         </div>
       `,
     })
+    } else {
+      console.error('Missing RESEND_API_KEY')
+    }
   }
 
   return NextResponse.json({ received: true })

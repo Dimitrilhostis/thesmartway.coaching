@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import NotificationsView from '@/components/client/espace/NotificationsView'
+import NotificationsView from '@/components/client/espace/NotificationView'
 import type { Notification } from '@/lib/types'
 
 export default async function NotificationsPage() {

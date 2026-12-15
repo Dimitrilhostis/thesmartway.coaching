@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
-
 const CONTACT_TO_EMAIL = 'thesmartway.coaching@gmail.com'
 const CONTACT_FROM_EMAIL = 'The Smart Way <onboarding@resend.dev>'
 
@@ -71,6 +69,16 @@ export async function POST(request: NextRequest) {
         </div>
       </div>
     `
+
+    const resendApiKey = process.env.RESEND_API_KEY
+    if (!resendApiKey) {
+      console.error('Missing RESEND_API_KEY')
+      return NextResponse.json(
+        { error: "Le service d'envoi d'e-mails n'est pas configuré." },
+        { status: 500 }
+      )
+    }
+    const resend = new Resend(resendApiKey)
 
     const { error } = await resend.emails.send({
       from: CONTACT_FROM_EMAIL,

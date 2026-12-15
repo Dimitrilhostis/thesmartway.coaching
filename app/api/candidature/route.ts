@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { createServiceClient } from '@/lib/supabase/server'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
 const COACH_EMAIL = 'thesmartway.coaching@gmail.com'
 
 // ─── LABEL MAPS ────────────────────────────────────────────────────────────────
@@ -147,25 +146,31 @@ export async function POST(request: NextRequest) {
     `
 
     // ── 4. ENVOI DES DEUX MAILS ───────────────────────────────────────────────
-    try {
-      await Promise.all([
-        resend.emails.send({
-          from: 'The Smart Way <coaching@thesmartway.fr>',
-          to: COACH_EMAIL,
-          subject: `🏋️ Nouvelle candidature : ${prénom} ${nom}`,
-          html: coachHtml,
-        }),
-        resend.emails.send({
-          from: 'The Smart Way <coaching@thesmartway.fr>',
-          to: email,
-          subject: `${firstName}, ta transformation commence maintenant 🔥`,
-          html: clientHtml,
-        }),
-      ])
-    } catch (err) {
-      // On log l'erreur mail mais on ne bloque pas le succès
-      // (les données sont déjà en base)
-      console.error('EMAIL ERROR:', err)
+    const resendApiKey = process.env.RESEND_API_KEY
+    if (!resendApiKey) {
+      console.error('Missing RESEND_API_KEY')
+    } else {
+      try {
+        const resend = new Resend(resendApiKey)
+        await Promise.all([
+          resend.emails.send({
+            from: 'The Smart Way <coaching@thesmartway.fr>',
+            to: COACH_EMAIL,
+            subject: `🏋️ Nouvelle candidature : ${prénom} ${nom}`,
+            html: coachHtml,
+          }),
+          resend.emails.send({
+            from: 'The Smart Way <coaching@thesmartway.fr>',
+            to: email,
+            subject: `${firstName}, ta transformation commence maintenant 🔥`,
+            html: clientHtml,
+          }),
+        ])
+      } catch (err) {
+        // On log l'erreur mail mais on ne bloque pas le succès
+        // (les données sont déjà en base)
+        console.error('EMAIL ERROR:', err)
+      }
     }
 
     return NextResponse.json({ success: true })

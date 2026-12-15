@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import BibliothequeView from '@/components/client/espace/BibliothequeView'
+import BibliothequeView from '@/components/client/espace/LibraryView'
 import { TOOLS } from '@/lib/tools'
 import type { Product } from '@/lib/types'
 
