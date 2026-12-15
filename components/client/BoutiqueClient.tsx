@@ -406,7 +406,7 @@ export default function BoutiqueClient({ products, ownedIds, initialCartIds, isL
   }, [cartIds])
 
   return (
-    <div className="min-h-[calc(100vh-56px)]">
+    <div className={isLoggedIn ? 'min-h-screen' : 'min-h-[calc(100vh-56px)]'}>
 
       {/* Hero */}
       <div className="px-4 md:px-8 pt-8 pb-6">

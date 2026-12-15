@@ -5,6 +5,13 @@ import EspaceShell from '@/components/client/espace/EspaceShell'
 import { headers } from 'next/headers'
 
 export default async function ClientLayout({ children }: { children: React.ReactNode }) {
+  const headersList = await headers()
+  const pathname = headersList.get('x-pathname') ?? ''
+
+  if (pathname.startsWith('/boutique')) {
+    return <>{children}</>
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -17,8 +24,6 @@ export default async function ClientLayout({ children }: { children: React.React
   if (profile?.role === 'admin') redirect('/admin/dashboard')
 
   // Détecter si on est sur une page roadmap individuelle
-  const headersList = await headers()
-  const pathname = headersList.get('x-pathname') ?? ''
   const isWhiteboard = /^\/roadmaps\/[^/]+$/.test(pathname)
 
   const isTimer = pathname === '/outils/timer'
