@@ -122,8 +122,8 @@ export default async function HomePage() {
           </p>
 
           <div className="flex gap-3 justify-center flex-wrap">
-            <Link href="/boutique" className="btn-primary py-3 px-7 text-sm">
-              Découvrir les programmes
+            <Link href="/contact" className="btn-primary py-3 px-7 text-sm">
+              Contacter le coach
             </Link>
           </div>
         </div>

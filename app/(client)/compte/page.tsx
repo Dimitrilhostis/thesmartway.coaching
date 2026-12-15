@@ -21,7 +21,17 @@ export default async function ComptePage() {
   return (
     <div className="max-w-xl mx-auto px-4 md:px-6 py-6 md:py-8 pb-24 md:pb-8">
 
-      {/* Header */}
+    <Link
+      href="/"
+      className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#1E1E1E] px-5 py-2.5 text-sm font-semibold uppercase tracking-wider text-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:border-orange-500 hover:bg-orange-500 hover:text-[#1E1E1E] hover:shadow-orange-500/30 active:translate-y-0 active:scale-95"
+    >
+      <span className="transition-transform duration-300 group-hover:-translate-x-1">
+        ←
+      </span>
+      Retour au site
+    </Link>
+
+    {/* Header */}
       <div className="card rounded-2xl border border-border p-5 flex items-center gap-4 mb-4">
         <div className="w-12 h-12 rounded-full bg-white/8 border border-border flex items-center justify-center font-display text-xl text-cream shrink-0">
           {initials}

@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bell, ClipboardList, Library, UserRound, Wrench } from 'lucide-react'
+import { Bell, ClipboardList, Library, ShoppingBag, UserRound } from 'lucide-react'
 
 const NAV = [
   { href: '/espace',               label: 'Programme',     icon: ClipboardList, exact: true },
   { href: '/espace/library',       label: 'Library',       icon: Library,       exact: false },
+  { href: '/boutique',             label: 'Boutique',      icon: ShoppingBag,   exact: false },
   { href: '/espace/notification',  label: 'Notifications', icon: Bell,          exact: false },
 ] as const
 

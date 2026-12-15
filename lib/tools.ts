@@ -17,13 +17,4 @@ export const TOOLS: Tool[] = [
     href: '/outils/timer',
     clientOnly: false,
   },
-  {
-    id: 'calculateur-macro',
-    label: 'Calculateur de macros',
-    description: 'Calcule tes besoins en protéines, glucides et lipides selon ton objectif.',
-    icon: '🥗',
-    href: '/outils/macros',
-    clientOnly: true,
-    comingSoon: true,
-  },
 ]
