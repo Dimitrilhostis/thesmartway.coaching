@@ -79,6 +79,12 @@ export default async function HomePage() {
       desc: 'Des ressources pour développer tes connaissances et reprendre le contrôle.',
       href: '/boutique',
     },
+    {
+      icon: Salad,
+      title: 'Nutrition',
+      desc: 'Une roadmap conçue par nos experts pour vous guider vers la liberté alimentaire.',
+      href: '/roadmaps',
+    },
   ]
 
   return (
@@ -127,8 +133,8 @@ export default async function HomePage() {
       <section className="border-y border-border py-10">
         <div className="max-w-3xl mx-auto flex justify-center gap-12 md:gap-20 flex-wrap px-6">
           {[
-            { value: '+340', label: 'Clients transformés' },
-            { value: '3 ans', label: "D'expérience" },
+            { value: '+20', label: 'Clients transformés' },
+            { value: '2 ans', label: "D'expérience" },
             { value: '100%', label: 'Objectifs atteints' },
           ].map((s) => (
             <div key={s.label} className="text-center">
@@ -242,7 +248,7 @@ export default async function HomePage() {
         <h2 className="page-title mb-8">ILS ONT CHANGÉ</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { name: 'Sarah B', result: '−10 kg en 3 mois', quote: '"Le suivi perso change tout."' },
+            { name: 'Sarah B', result: '−10 kg en 3 mois', quote: '"Un coaching exceptionnel, les résultats sont là et je me sens revivre."' },
           ].map((t) => (
             <div key={t.name} className="card p-5 rounded-2xl border border-border" style={{ borderTopColor: 'rgba(74,222,128,0.5)', borderTopWidth: 2 }}>
               <p className="text-sm font-semibold text-cream">{t.name}</p>
@@ -262,6 +268,6 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
-Z    </div>
+    </div>
   )
 }

@@ -14,28 +14,12 @@ const GOAL_LABELS: Record<string, string> = {
   global:     'Meilleur dans tout',
 }
 
-const COMMITMENT_LABELS: Record<string, string> = {
-  '5': '5 - À FOND !',
-  '4': '4 - Carrément',
-  '3': '3 - Ça va',
-  '2': '2 - Pas tant',
-  '1': '1 - Pas du tout',
-}
-
 const LEVEL_LABELS: Record<string, string> = {
   '1': '1 - Non Sportif',
   '2': '2 - Sportif Débutant',
   '3': '3 - Sportif Loisir',
   '4': '4 - Sportif de Compétition',
   '5': '5 - Athlète',
-}
-
-const SLEEP_QUALITY_LABELS: Record<string, string> = {
-  '1': '1 - Un cauchemar',
-  '2': '2 - Compliqué',
-  '3': '3 - Basique',
-  '4': '4 - Réveil en forme',
-  '5': '5 - Comme un bébé',
 }
 
 // ─── ROUTE ─────────────────────────────────────────────────────────────────────
@@ -45,49 +29,14 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
 
     const {
-      // Identité
       prénom,
       nom,
       age,
-      situation,
       sex,
-      poids,
-      taille,
-
-      // Organisation
-      job,
-      time_extra,
-      equipment,
-
-      // Sport
       level,
       injuries,
-      sports,
-
-      // Sommeil
-      sleep_hours,
-      sleep_quality,
-      sleep_schedule,
-
-      // Nutrition
-      meals,
-      food_quality,
-      cravings,
-
-      // Objectif
+      maladies,
       goal,
-
-      // Engagement
-      why,
-      commitment,
-      quitting,
-
-      // Vision
-      short_goal,
-      dream,
-      why_me,
-
-      // Contact
       email,
       number,
     } = body
@@ -97,7 +46,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Nom requis.' }, { status: 400 })
     }
     if (!prénom?.trim()) {
-      return NextResponse.json({ error: 'Nom requis.' }, { status: 400 })
+      return NextResponse.json({ error: 'Prénom requis.' }, { status: 400 })
     }
     if (!email?.trim()) {
       return NextResponse.json({ error: 'Email requis.' }, { status: 400 })
@@ -110,49 +59,16 @@ export async function POST(request: NextRequest) {
     const { error: insertError } = await supabase
       .from('candidatures')
       .insert({
-        // Identité
         name:          prénom,
         last_name:     nom,
         email,
         phone:         number     ?? null,
         age:           age        ?? null,
-        situation:     situation  ?? null,
         sex:           sex        ?? null,
-        poids:         poids      ?? null,
-        taille:        taille     ?? null,
-
-        // Organisation
-        job:           job        ?? null,
-        time_extra:    time_extra ?? null,
-        equipment:     equipment  ?? null,
-
-        // Sport
         level:         level      ?? null,
-        injuries:      injuries   ?? null,
-        sports:        sports     ?? null,
-
-        // Sommeil
-        sleep_hours:   sleep_hours    ?? null,
-        sleep_quality: sleep_quality  ?? null,
-        sleep_schedule:sleep_schedule ?? null,
-
-        // Nutrition
-        meals:         meals       ?? null,
-        food_quality:  food_quality ?? null,
-        cravings:      cravings    ?? null,
-
-        // Objectif & Engagement
+        // pas de colonne "maladies" en base : on l'ajoute aux blessures
+        injuries:      [injuries, maladies && `Maladies : ${maladies}`].filter(Boolean).join(' | ') || null,
         goal:          goal       ?? null,
-        why:           why        ?? null,
-        commitment:    commitment ?? null,
-        quitting:      quitting   ?? null,
-
-        // Vision
-        short_goal:    short_goal ?? null,
-        dream:         dream      ?? null,
-        why_me:        why_me     ?? null,
-
-        // Statut
         status: 'new',
       })
 
@@ -175,41 +91,15 @@ export async function POST(request: NextRequest) {
           <tr><td style="padding:4px 8px;color:#555">Email</td><td style="padding:4px 8px">${email}</td></tr>
           <tr><td style="padding:4px 8px;color:#555">Téléphone</td><td style="padding:4px 8px">${number || '—'}</td></tr>
           <tr><td style="padding:4px 8px;color:#555">Âge</td><td style="padding:4px 8px">${age || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Situation</td><td style="padding:4px 8px">${situation || '—'}</td></tr>
           <tr><td style="padding:4px 8px;color:#555">Sexe</td><td style="padding:4px 8px">${sex || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Poids</td><td style="padding:4px 8px">${poids || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Taille</td><td style="padding:4px 8px">${taille || '—'}</td></tr>
 
-          <tr><td colspan="2" style="padding:8px 0;font-weight:bold;border-bottom:2px solid #eee;color:#2d6a4f">📅 Organisation</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Job</td><td style="padding:4px 8px">${job || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Temps dispo</td><td style="padding:4px 8px">${time_extra || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Matériel</td><td style="padding:4px 8px">${equipment || '—'}</td></tr>
-
-          <tr><td colspan="2" style="padding:8px 0;font-weight:bold;border-bottom:2px solid #eee;color:#2d6a4f">🏃 Sport</td></tr>
+          <tr><td colspan="2" style="padding:8px 0;font-weight:bold;border-bottom:2px solid #eee;color:#2d6a4f">🏃 Santé & sport</td></tr>
           <tr><td style="padding:4px 8px;color:#555">Niveau</td><td style="padding:4px 8px">${LEVEL_LABELS[level] ?? level ?? '—'}</td></tr>
           <tr><td style="padding:4px 8px;color:#555">Blessures</td><td style="padding:4px 8px">${injuries || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Sports</td><td style="padding:4px 8px">${sports || '—'}</td></tr>
+          <tr><td style="padding:4px 8px;color:#555">Maladies</td><td style="padding:4px 8px">${maladies || '—'}</td></tr>
 
-          <tr><td colspan="2" style="padding:8px 0;font-weight:bold;border-bottom:2px solid #eee;color:#2d6a4f">😴 Sommeil</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Heures / nuit</td><td style="padding:4px 8px">${sleep_hours || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Qualité</td><td style="padding:4px 8px">${SLEEP_QUALITY_LABELS[sleep_quality] ?? sleep_quality ?? '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Coucher</td><td style="padding:4px 8px">${sleep_schedule || '—'}</td></tr>
-
-          <tr><td colspan="2" style="padding:8px 0;font-weight:bold;border-bottom:2px solid #eee;color:#2d6a4f">🥗 Nutrition</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Repas / jour</td><td style="padding:4px 8px">${meals || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Repas type</td><td style="padding:4px 8px">${food_quality || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Craquages</td><td style="padding:4px 8px">${cravings || '—'}</td></tr>
-
-          <tr><td colspan="2" style="padding:8px 0;font-weight:bold;border-bottom:2px solid #eee;color:#2d6a4f">🎯 Objectif & Engagement</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Objectif</td><td style="padding:4px 8px">${goalLabel}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Pourquoi</td><td style="padding:4px 8px">${why || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Engagement</td><td style="padding:4px 8px">${COMMITMENT_LABELS[commitment] ?? commitment ?? '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Abandons</td><td style="padding:4px 8px">${quitting || '—'}</td></tr>
-
-          <tr><td colspan="2" style="padding:8px 0;font-weight:bold;border-bottom:2px solid #eee;color:#2d6a4f">🌟 Vision</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Dans 3 mois</td><td style="padding:4px 8px">${short_goal || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">3 grands rêves</td><td style="padding:4px 8px">${dream || '—'}</td></tr>
-          <tr><td style="padding:4px 8px;color:#555">Pourquoi moi ?</td><td style="padding:4px 8px">${why_me || '—'}</td></tr>
+          <tr><td colspan="2" style="padding:8px 0;font-weight:bold;border-bottom:2px solid #eee;color:#2d6a4f">🎯 Objectifs</td></tr>
+          <tr><td style="padding:4px 8px;color:#555">Classement</td><td style="padding:4px 8px">${goalLabel}</td></tr>
 
         </table>
       </div>
@@ -266,7 +156,7 @@ export async function POST(request: NextRequest) {
           html: coachHtml,
         }),
         resend.emails.send({
-          from: 'The Smart Way <coaching@thesmartway.fr >',
+          from: 'The Smart Way <coaching@thesmartway.fr>',
           to: email,
           subject: `${firstName}, ta transformation commence maintenant 🔥`,
           html: clientHtml,

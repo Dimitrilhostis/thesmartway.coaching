@@ -37,7 +37,7 @@ function startOfMonth(date: Date) {
  * Résout le planning sur une plage de dates.
  * Applique la semaine type (répétée) + les overrides du client.
  */
-function resolveCalendar(
+export function resolveCalendar(
   program: Program,
   overrides: ScheduleOverride[],
   from: Date,
@@ -484,7 +484,7 @@ export default function PlanningPanel({
             MON PLANNING
           </h2>
           <p className="text-muted text-sm mt-0.5">
-            {program.phase_name} — Semaine {program.week_current ?? '—'}/{program.week_total ?? '—'}
+            {program.phase_name}
           </p>
         </div>
 

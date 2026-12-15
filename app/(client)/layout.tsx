@@ -20,7 +20,9 @@ export default async function ClientLayout({ children }: { children: React.React
   const pathname = headersList.get('x-pathname') ?? ''
   const isWhiteboard = /^\/roadmaps\/[^/]+$/.test(pathname)
 
-  if (isWhiteboard) {
+  const isEspace = pathname === '/espace' || pathname.startsWith('/espace/')
+
+  if (isWhiteboard || isEspace) {
     return <>{children}</>
   }
 

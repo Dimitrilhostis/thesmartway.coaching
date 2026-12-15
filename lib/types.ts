@@ -111,6 +111,8 @@ export interface Notification {
   scheduled_at: string
   sent: boolean
   sent_at: string | null
+  important: boolean          // onglet « Important » vs « Notifs »
+  read_at: string | null      // null = non lue
   created_at: string
 }
 

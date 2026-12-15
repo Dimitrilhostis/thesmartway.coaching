@@ -51,6 +51,15 @@ export async function middleware(request: NextRequest) {
     }
   }
   
+  // Client connecté → pas d'accès à la page vitrine, direct /espace
+  if (path === '/' && user) {
+    const { data: profile } = await supabase
+      .from('users').select('role').eq('id', user.id).single()
+    if (profile?.role !== 'admin') {
+      return NextResponse.redirect(new URL('/espace', request.url))
+    }
+  }
+
   // Déjà connecté → quitter /login
   if (path === '/login' && user) {
     const { data: profile } = await supabase
