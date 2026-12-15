@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import BibliothequeView from '@/components/client/espace/LibraryView'
+import LibraryView from '@/components/client/espace/LibraryView'
 import { TOOLS } from '@/lib/tools'
 import type { Product } from '@/lib/types'
 
@@ -13,7 +13,7 @@ function getRoadmapSlugs(): string[] {
   } catch { return [] }
 }
 
-export default async function BibliothequePage() {
+export default async function LibraryPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -31,7 +31,7 @@ export default async function BibliothequePage() {
     : { data: [] }
 
   return (
-    <BibliothequeView
+    <LibraryView
       tools={TOOLS}
       isActiveClient={isActiveClient}
       products={(products ?? []) as Product[]}

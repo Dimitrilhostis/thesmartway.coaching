@@ -1,31 +1,24 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
-import { Bell, ClipboardList, Library, LogOut, UserRound } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { usePathname } from 'next/navigation'
+import { Bell, ClipboardList, Library, UserRound, Wrench } from 'lucide-react'
 
 const NAV = [
   { href: '/espace',               label: 'Programme',     icon: ClipboardList, exact: true },
-  { href: '/espace/bibliotheque',  label: 'Bibliothèque',  icon: Library,       exact: false },
-  { href: '/espace/notifications', label: 'Notifications', icon: Bell,          exact: false },
+  { href: '/espace/library',       label: 'Library',       icon: Library,       exact: false },
+  { href: '/outils',               label: 'Outils',        icon: Wrench,        exact: false },
+  { href: '/espace/notification',  label: 'Notifications', icon: Bell,          exact: false },
 ] as const
 
 export default function EspaceShell({
   children, displayName, unread,
 }: { children: React.ReactNode; displayName: string; unread: number }) {
   const pathname = usePathname()
-  const router = useRouter()
 
   const initials = displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
   const isActive = (item: typeof NAV[number]) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href)
-
-  async function logout() {
-    await createClient().auth.signOut()
-    router.push('/login')
-    router.refresh()
-  }
 
   return (
     <div className="min-h-screen">
@@ -34,18 +27,12 @@ export default function EspaceShell({
         <Link href="/espace" className="font-display text-xl tracking-widest text-cream">
           THE <span className="text-accent">SMART</span> WAY
         </Link>
-        <div className="flex items-center gap-1">
-          <Link href="/compte" className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-white/5 transition-all">
-            <span className="w-7 h-7 rounded-full bg-sage/60 border border-accent/20 flex items-center justify-center text-xs font-medium text-cream">
-              {initials || <UserRound size={13} />}
-            </span>
-            <span className="hidden md:inline text-sm text-muted">Compte</span>
-          </Link>
-          <button onClick={logout} aria-label="Déconnexion"
-            className="p-2 rounded-xl text-muted hover:text-danger hover:bg-danger/10 transition-all">
-            <LogOut size={16} />
-          </button>
-        </div>
+        <Link href="/compte" className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-white/5 transition-all">
+          <span className="w-7 h-7 rounded-full bg-sage/60 border border-accent/20 flex items-center justify-center text-xs font-medium text-cream">
+            {initials || <UserRound size={13} />}
+          </span>
+          <span className="hidden md:inline text-sm text-muted">Compte</span>
+        </Link>
       </header>
 
       {/* Panel gauche — desktop */}
@@ -61,7 +48,7 @@ export default function EspaceShell({
               }`}>
               <Icon size={16} strokeWidth={2} />
               {item.label}
-              {item.href === '/espace/notifications' && unread > 0 && (
+              {item.href === '/espace/notification' && unread > 0 && (
                 <span className="ml-auto glass-pill text-xs text-accent px-2 py-0.5">{unread}</span>
               )}
             </Link>
@@ -84,7 +71,7 @@ export default function EspaceShell({
               className={`flex-1 flex flex-col items-center gap-1 py-2.5 transition-all ${active ? 'text-accent' : 'text-dim'}`}>
               <span className="relative">
                 <Icon size={18} strokeWidth={2} />
-                {item.href === '/espace/notifications' && unread > 0 && (
+                {item.href === '/espace/notification' && unread > 0 && (
                   <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 bg-accent rounded-full flex items-center justify-center text-forest"
                     style={{ fontSize: '9px', fontWeight: 600 }}>{unread}</span>
                 )}

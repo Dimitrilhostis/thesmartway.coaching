@@ -15,7 +15,7 @@ function productHref(p: Product, roadmapSlugs: string[]): { href: string; extern
   return null
 }
 
-export default function BibliothequeView({
+export default function LibraryView({
   tools, isActiveClient, products, roadmapSlugs,
 }: { tools: Tool[]; isActiveClient: boolean; products: Product[]; roadmapSlugs: string[] }) {
   const grouped = Object.keys(CATEGORY)
@@ -25,7 +25,7 @@ export default function BibliothequeView({
   return (
     <div className="flex flex-col gap-8 max-w-5xl">
       <div>
-        <h1 className="font-display text-3xl tracking-wide text-cream">BIBLIOTHÈQUE</h1>
+        <h1 className="font-display text-3xl tracking-wide text-cream">LIBRARY</h1>
         <p className="text-muted text-sm mt-0.5">Tes outils et tout ce que tu as acheté.</p>
       </div>
 
