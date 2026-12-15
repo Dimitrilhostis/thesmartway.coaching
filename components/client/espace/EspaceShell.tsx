@@ -7,7 +7,6 @@ import { Bell, ClipboardList, Library, UserRound, Wrench } from 'lucide-react'
 const NAV = [
   { href: '/espace',               label: 'Programme',     icon: ClipboardList, exact: true },
   { href: '/espace/library',       label: 'Library',       icon: Library,       exact: false },
-  { href: '/outils',               label: 'Outils',        icon: Wrench,        exact: false },
   { href: '/espace/notification',  label: 'Notifications', icon: Bell,          exact: false },
 ] as const
 
