@@ -9,6 +9,7 @@ const NAV = [
   { href: '/espace/library',       label: 'Library',       icon: Library,       exact: false },
   { href: '/boutique',             label: 'Boutique',      icon: ShoppingBag,   exact: false },
   { href: '/espace/notification',  label: 'Notifications', icon: Bell,          exact: false },
+  { href: '/compte',               label: 'Compte',        icon: UserRound,     exact: false },
 ] as const
 
 export default function EspaceShell({
@@ -16,27 +17,13 @@ export default function EspaceShell({
 }: { children: React.ReactNode; displayName: string; unread: number }) {
   const pathname = usePathname()
 
-  const initials = displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
   const isActive = (item: typeof NAV[number]) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href)
 
   return (
     <div className="min-h-screen">
-      {/* Bandeau fixe */}
-      <header className="glass-nav fixed top-0 inset-x-0 z-50 h-14 flex items-center justify-between px-4 md:px-6">
-        <Link href="/espace" className="font-display text-xl tracking-widest text-cream">
-          THE <span className="text-accent">SMART</span> WAY
-        </Link>
-        <Link href="/compte" className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-white/5 transition-all">
-          <span className="w-7 h-7 rounded-full bg-sage/60 border border-accent/20 flex items-center justify-center text-xs font-medium text-cream">
-            {initials || <UserRound size={13} />}
-          </span>
-          <span className="hidden md:inline text-sm text-muted">Compte</span>
-        </Link>
-      </header>
-
       {/* Panel gauche — desktop */}
-      <aside className="hidden md:flex fixed top-14 bottom-0 left-0 w-56 glass-dark !rounded-none border-y-0 border-l-0 border-r border-border p-4 flex-col gap-1 z-40">
+      <aside className="hidden md:flex fixed top-0 bottom-0 left-0 w-56 glass-dark !rounded-none border-y-0 border-l-0 border-r border-border p-4 flex-col gap-1 z-40">
         <p className="text-xs text-muted truncate mb-3 px-1">{displayName}</p>
         {NAV.map(item => {
           const Icon = item.icon
@@ -57,7 +44,7 @@ export default function EspaceShell({
       </aside>
 
       {/* Contenu */}
-      <main className="pt-14 md:pl-56 pb-20 md:pb-0 min-h-screen">
+      <main className="md:pl-56 pb-20 md:pb-0 min-h-screen">
         <div className="p-4 md:p-6">{children}</div>
       </main>
 

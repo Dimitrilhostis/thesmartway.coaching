@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import ClientNav from '@/components/client/ClientNav'
+import EspaceShell from '@/components/client/espace/EspaceShell'
 import { headers } from 'next/headers'
 
 export default async function ClientLayout({ children }: { children: React.ReactNode }) {
@@ -20,10 +21,34 @@ export default async function ClientLayout({ children }: { children: React.React
   const pathname = headersList.get('x-pathname') ?? ''
   const isWhiteboard = /^\/roadmaps\/[^/]+$/.test(pathname)
 
-  const isEspace = pathname === '/espace' || pathname.startsWith('/espace/')
+  const isTimer = pathname === '/outils/timer'
 
-  if (isWhiteboard || isEspace) {
+  if (isWhiteboard || isTimer) {
     return <>{children}</>
+  }
+
+  if (user) {
+    const { data: client } = await supabase
+      .from('clients').select('id').eq('user_id', user.id).maybeSingle()
+
+    let unread = 0
+    if (client?.id) {
+      const { count } = await supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('client_id', client.id)
+        .is('read_at', null)
+        .lte('scheduled_at', new Date().toISOString())
+      unread = count ?? 0
+    }
+
+    const displayName = [profile?.name, profile?.last_name].filter(Boolean).join(' ') || profile?.email || 'Client'
+
+    return (
+      <EspaceShell displayName={displayName} unread={unread}>
+        {children}
+      </EspaceShell>
+    )
   }
 
   return (
