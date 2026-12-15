@@ -9,7 +9,6 @@ const NAV = [
   { href: '/espace/library',       label: 'Library',       icon: Library,       exact: false },
   { href: '/boutique',             label: 'Boutique',      icon: ShoppingBag,   exact: false },
   { href: '/espace/notification',  label: 'Notifications', icon: Bell,          exact: false },
-  { href: '/compte',               label: 'Compte',        icon: UserRound,     exact: false },
 ] as const
 
 export default function EspaceShell({

@@ -405,11 +405,13 @@ export default function BoutiqueClient({ products, ownedIds, initialCartIds, isL
     }
   }, [cartIds])
 
+  const contentPadding = isLoggedIn ? '' : 'px-4 md:px-8'
+
   return (
-    <div className={isLoggedIn ? 'min-h-screen' : 'min-h-[calc(100vh-56px)]'}>
+    <div className={isLoggedIn ? 'min-h-screen max-w-5xl' : 'min-h-[calc(100vh-56px)]'}>
 
       {/* Hero */}
-      <div className="px-4 md:px-8 pt-8 pb-6">
+      <div className={`${contentPadding} pt-8 pb-6`}>
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h1 className="font-display text-3xl md:text-4xl tracking-wide text-cream mb-1">
@@ -437,7 +439,7 @@ export default function BoutiqueClient({ products, ownedIds, initialCartIds, isL
       </div>
 
       {/* Filtres */}
-      <div className="px-4 md:px-8 mb-6 flex items-center gap-3 flex-wrap">
+      <div className={`${contentPadding} mb-6 flex items-center gap-3 flex-wrap`}>
         {/* Recherche */}
         <div className="relative flex-1 min-w-48 max-w-xs">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-dim" />
@@ -473,7 +475,7 @@ export default function BoutiqueClient({ products, ownedIds, initialCartIds, isL
       </div>
 
       {/* Grille */}
-      <div className="px-4 md:px-8 pb-12">
+      <div className={`${contentPadding} pb-12`}>
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
             <SlidersHorizontal size={32} className="text-dim opacity-40" />
