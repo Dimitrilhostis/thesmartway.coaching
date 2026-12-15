@@ -17,6 +17,12 @@ export default function EspaceShell({
 }: { children: React.ReactNode; displayName: string; unread: number }) {
   const pathname = usePathname()
 
+  const initials = displayName
+    .split(' ')
+    .map(name => name[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
   const isActive = (item: typeof NAV[number]) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href)
 
@@ -24,7 +30,9 @@ export default function EspaceShell({
     <div className="min-h-screen">
       {/* Panel gauche — desktop */}
       <aside className="hidden md:flex fixed top-0 bottom-0 left-0 w-56 glass-dark !rounded-none border-y-0 border-l-0 border-r border-border p-4 flex-col gap-1 z-40">
-        <p className="text-xs text-muted truncate mb-3 px-1">{displayName}</p>
+        <Link href="/espace" className="font-display text-xl tracking-widest text-cream mb-6 px-1">
+          THE <span className="text-accent">SMART</span> WAY
+        </Link>
         {NAV.map(item => {
           const Icon = item.icon
           const active = isActive(item)
@@ -44,7 +52,22 @@ export default function EspaceShell({
       </aside>
 
       {/* Contenu */}
-      <main className="md:pl-56 pb-20 md:pb-0 min-h-screen">
+      <main className="md:pl-56 pt-14 pb-20 md:pb-0 min-h-screen">
+        <div className="fixed top-0 right-0 z-50 h-14 flex items-center px-4 md:px-6">
+          <Link
+            href="/compte"
+            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-all ${
+              pathname.startsWith('/compte')
+                ? 'bg-accent/15 border border-accent/25'
+                : 'hover:bg-white/5'
+            }`}
+          >
+            <span className="w-7 h-7 rounded-full bg-sage/60 border border-accent/20 flex items-center justify-center text-xs font-medium text-cream">
+              {initials || <UserRound size={13} />}
+            </span>
+            <span className="text-sm text-muted">Compte</span>
+          </Link>
+        </div>
         <div className="p-4 md:p-6">{children}</div>
       </main>
 
