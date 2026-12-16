@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import ClientDetail from '@/components/admin/ClientDetail'
-import type { Program, CoachNote, Message } from '@/lib/types'
+import type { Program, CoachNote } from '@/lib/types'
+import type { ClientFile } from '@/lib/clientFiles'
 
 interface Props {
   clients: any[]
@@ -11,7 +12,7 @@ interface Props {
   activeId: string | null
   program: Program | null
   note: CoachNote | null
-  messages: Message[]
+  files: ClientFile[]
   currentUserId: string
 }
 
@@ -21,14 +22,14 @@ export default function ClientsView({
   activeId,
   program,
   note,
-  messages,
+  files,
   currentUserId,
 }: Props) {
   const router = useRouter()
   const [showDetail, setShowDetail] = useState(false)
 
   function selectClient(id: string) {
-    router.push(`/clients?id=${id}`)
+    router.push(`/admin/clients?id=${id}`)
     setShowDetail(true)
   }
 
@@ -62,7 +63,7 @@ export default function ClientsView({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate">
-                  {client.user?.name ?? '—'}
+                  {[client.user?.name, client.user?.last_name].filter(Boolean).join(' ') || '—'}
                 </p>
                 <p className="text-xs text-dim truncate">{client.goal ?? '—'}</p>
               </div>
@@ -83,7 +84,7 @@ export default function ClientsView({
       client={selected}
       program={program}
       note={note}
-      messages={messages}
+      files={files}
       currentUserId={currentUserId}
     />
   ) : null

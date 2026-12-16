@@ -116,7 +116,6 @@ export default function ContactForm() {
         className={`${inputClass} ${!form.subject ? 'text-dim' : 'text-cream'}`}
       >
         <option value="" disabled>Type de demande</option>
-        <option value="Massage">Massage</option>
         <option value="Coaching">Coaching</option>
         <option value="Nutrition">Nutrition</option>
         <option value="Produit / Ebook">Produit / Ebook</option>

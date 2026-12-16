@@ -20,12 +20,21 @@ export default function LoginPage() {
 function LoginContent() {
 
   const searchParams = useSearchParams()
+  const redirectParam = searchParams.get('redirect')
+  const errorParam = searchParams.get('error')
+  const emailParam = searchParams.get('email') ?? ''
+  const existsParam = searchParams.get('exists') === '1'
+
+  // Ouvre directement la connexion dès qu'on arrive ici avec un contexte de connexion
   const [view, setView] = useState<'signup' | 'login'>(
-    searchParams.get('view') === 'login' ? 'login' : 'signup'
-  )  
-  const [email, setEmail] = useState('')
+    searchParams.get('view') === 'login' || emailParam || errorParam || redirectParam ? 'login' : 'signup'
+  )
+  const [email, setEmail] = useState(emailParam)
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(
+    errorParam ? 'La connexion a échoué. Réessaie, ou utilise ton email et ton mot de passe.' : ''
+  )
+  const [info] = useState(existsParam ? 'Un compte existe déjà avec cet email. Connecte-toi pour continuer.' : '')
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
 
@@ -33,23 +42,28 @@ function LoginContent() {
     setView(v); setError(''); setEmail(''); setPassword('')
   }
 
+  // N'accepte que les chemins internes pour la redirection après connexion
+  const safeRedirect =
+    redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : null
+
   async function handleLogin() {
     setLoading(true); setError('')
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) { setError('Email ou mot de passe incorrect.'); setLoading(false); return }
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { setError('Erreur de session.'); setLoading(false); return }
-    const { data: profile } = await supabase.from('users').select('role').eq('id', user.id).single()
-    await new Promise(r => setTimeout(r, 300))
-    window.location.href = profile?.role === 'admin' ? '/dashboard' : '/espace'
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    if (error || !data.user) { setError('Email ou mot de passe incorrect.'); setLoading(false); return }
+    const { data: profile } = await supabase.from('users').select('role').eq('id', data.user.id).maybeSingle()
+    // Rechargement complet : le middleware lit alors les cookies de session fraîchement posés
+    window.location.href = profile?.role === 'admin' ? '/admin/dashboard' : (safeRedirect ?? '/espace')
   }
 
   async function handleGoogle() {
     setGoogleLoading(true)
-    await supabase.auth.signInWithOAuth({
+    setError('')
+    const next = safeRedirect ? `?next=${encodeURIComponent(safeRedirect)}` : ''
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: { redirectTo: `${window.location.origin}/auth/callback${next}` },
     })
+    if (error) { setError('Connexion Google indisponible pour le moment.'); setGoogleLoading(false) }
   }
 
   return (
@@ -119,6 +133,11 @@ function LoginContent() {
                   style={{ fontSize: '16px' }}
                   className="glass-input px-4 py-3 w-full" />
               </div>
+              {info && !error && (
+                <div className="glass-light px-4 py-2.5 text-sm text-cream border border-accent/20 rounded-xl">
+                  {info}
+                </div>
+              )}
               {error && (
                 <div className="glass-light px-4 py-2.5 text-sm text-danger border border-danger/20 rounded-xl">
                   {error}

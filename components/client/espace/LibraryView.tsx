@@ -16,8 +16,8 @@ function productHref(p: Product, roadmapSlugs: string[]): { href: string; extern
 }
 
 export default function LibraryView({
-  tools, isActiveClient, products, roadmapSlugs,
-}: { tools: Tool[]; isActiveClient: boolean; products: Product[]; roadmapSlugs: string[] }) {
+  tools, isActiveClient, products, roadmapSlugs, documents,
+}: { tools: Tool[]; isActiveClient: boolean; products: Product[]; roadmapSlugs: string[]; documents?: React.ReactNode }) {
   const grouped = Object.keys(CATEGORY)
     .map(cat => ({ cat, items: products.filter(p => p.category === cat) }))
     .filter(g => g.items.length > 0)
@@ -57,6 +57,14 @@ export default function LibraryView({
           })}
         </div>
       </section>
+
+      {/* Documents du coach */}
+      {documents && (
+        <section>
+          <p className="section-label mb-3">Mon coach</p>
+          {documents}
+        </section>
+      )}
 
       {/* Achats */}
       <section>

@@ -15,9 +15,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (profile?.role !== 'admin') redirect('/espace')
 
+  const { count: unreadNotifs } = await supabase
+    .from('admin_notifications')
+    .select('id', { count: 'exact', head: true })
+    .is('read_at', null)
+
   return (
     <div className="min-h-screen bg-forest flex flex-col">
-      <AdminNav user={profile} />
+      <AdminNav user={profile} unreadNotifs={unreadNotifs ?? 0} />
       <main className="flex-1">{children}</main>
     </div>
   )

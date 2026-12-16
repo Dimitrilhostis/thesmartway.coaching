@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
+import { notifyAdmins } from '@/lib/adminNotify'
 
 const CONTACT_TO_EMAIL = 'thesmartway.coaching@gmail.com'
 const CONTACT_FROM_EMAIL = 'The Smart Way <onboarding@resend.dev>'
@@ -95,6 +96,13 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       )
     }
+
+    await notifyAdmins({
+      type: 'message',
+      title: `Message de contact : ${firstName} ${lastName}`,
+      body: `${subject} — ${message}`,
+      link: null,
+    })
 
     return NextResponse.json({ success: true })
   } catch (err) {

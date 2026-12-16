@@ -2,6 +2,17 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname
+
+  // Filet de sécurité OAuth : si Supabase renvoie le ?code= sur "/" ou "/login"
+  // (redirectTo non autorisé → repli sur Site URL), on le passe au callback
+  // pour finaliser la session au lieu d'afficher la page d'accueil déconnecté.
+  if (request.nextUrl.searchParams.has('code') && (path === '/' || path === '/login')) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/auth/callback'
+    return NextResponse.redirect(url)
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -24,39 +35,53 @@ export async function middleware(request: NextRequest) {
       },
     }
   )
+
+  // Une redirection doit conserver les cookies de session éventuellement
+  // rafraîchis par getUser(), sinon la session est perdue au rechargement.
+  function redirectTo(url: URL) {
+    const res = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach(c => res.cookies.set(c))
+    return res
+  }
+
+  function loginUrl() {
+    const url = new URL('/login', request.url)
+    url.searchParams.set('view', 'login')
+    return url
+  }
+
   const { data: { user } } = await supabase.auth.getUser()
-  const path = request.nextUrl.pathname
-  
+
   // Routes protégées client
   if ((path.startsWith('/espace') || path.startsWith('/compte')) && !user) {
-    return NextResponse.redirect(new URL('/login', request.url))
+    return redirectTo(loginUrl())
   }
-  
+
   // Redirection legacy
   if (path === '/dashboard') {
-    return NextResponse.redirect(new URL('/admin/dashboard', request.url))
+    return redirectTo(new URL('/admin/dashboard', request.url))
   }
-  
+
   // Routes protégées admin — non connecté
   if ((path.startsWith('/clients') || path.startsWith('/admin')) && !user) {
-    return NextResponse.redirect(new URL('/login', request.url))
+    return redirectTo(loginUrl())
   }
-  
+
   // Vérification rôle admin
   if (path.startsWith('/clients') || path.startsWith('/admin')) {
     const { data: profile } = await supabase
       .from('users').select('role').eq('id', user!.id).single()
     if (profile?.role !== 'admin') {
-      return NextResponse.redirect(new URL('/espace', request.url))
+      return redirectTo(new URL('/espace', request.url))
     }
   }
-  
+
   // Client connecté → pas d'accès à la page vitrine, direct /espace
   if (path === '/' && user) {
     const { data: profile } = await supabase
       .from('users').select('role').eq('id', user.id).single()
     if (profile?.role !== 'admin') {
-      return NextResponse.redirect(new URL('/espace', request.url))
+      return redirectTo(new URL('/espace', request.url))
     }
   }
 
@@ -65,9 +90,9 @@ export async function middleware(request: NextRequest) {
     const { data: profile } = await supabase
       .from('users').select('role').eq('id', user.id).single()
     const dest = profile?.role === 'admin' ? '/admin/dashboard' : '/espace'
-    return NextResponse.redirect(new URL(dest, request.url))
+    return redirectTo(new URL(dest, request.url))
   }
-  
+
   supabaseResponse.headers.set('x-pathname', request.nextUrl.pathname)
   return supabaseResponse
 }

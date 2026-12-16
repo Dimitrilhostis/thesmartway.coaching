@@ -2,7 +2,7 @@
 // Tu peux aussi auto-générer avec : npx supabase gen types typescript --project-id TON_ID
 
 export type Role = 'client' | 'admin'
-export type ClientStatus = 'active' | 'paused' | 'inactive'
+export type ClientStatus = 'pending' | 'active' | 'paused' | 'inactive'
 export type OrderStatus = 'pending' | 'paid' | 'failed' | 'refunded'
 export type ProductCategory = 'programme' | 'ebook' | 'roadmap'
 export type NotifType = 'workout' | 'message' | 'program' | 'promo' | 'custom'
@@ -267,4 +267,14 @@ export interface CartItem {
   product_id: string
   added_at: string
   product?: Product
+}
+
+export interface AdminNotification {
+  id: string
+  type: 'candidature' | 'schedule_override' | 'message' | 'purchase'
+  title: string
+  body: string | null
+  link: string | null
+  read_at: string | null
+  created_at: string
 }

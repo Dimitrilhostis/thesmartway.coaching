@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { User } from '@/lib/types'
 
-export default function AdminNav({ user }: { user: User }) {
+export default function AdminNav({ user, unreadNotifs = 0 }: { user: User; unreadNotifs?: number }) {
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
@@ -23,7 +23,16 @@ export default function AdminNav({ user }: { user: User }) {
     { href: '/admin/clients',        label: 'Clients' },
     { href: '/admin/boutique', label: 'Boutique' },
     { href: '/admin/roadmaps', label: 'Roadmaps' },
+    { href: '/admin/notifications', label: 'Notifications' },
   ]
+
+  const badge = (href: string) =>
+    href === '/admin/notifications' && unreadNotifs > 0 ? (
+      <span className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-forest align-middle"
+        style={{ fontSize: '10px', fontWeight: 600 }}>
+        {unreadNotifs > 99 ? '99+' : unreadNotifs}
+      </span>
+    ) : null
 
   return (
     <>
@@ -41,7 +50,7 @@ export default function AdminNav({ user }: { user: User }) {
                   ? 'bg-accent/15 text-cream border border-border'
                   : 'text-muted hover:text-cream hover:bg-white/5'
               }`}>
-              {link.label}
+              {link.label}{badge(link.href)}
             </Link>
           ))}
         </div>
@@ -71,7 +80,7 @@ export default function AdminNav({ user }: { user: User }) {
                     ? 'bg-accent/15 text-cream border border-border'
                     : 'text-muted hover:text-cream hover:bg-white/5'
                 }`}>
-                {link.label}
+                {link.label}{badge(link.href)}
               </Link>
             ))}
             <div className="h-px bg-accent/10 my-1" />

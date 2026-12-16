@@ -2,6 +2,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { notifyAdmins } from '@/lib/adminNotify'
 
 export async function POST(req: Request) {
   const cookieStore = cookies()
@@ -32,6 +33,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
+  // Le programme doit bien appartenir à ce client
+  const { data: ownProgram } = await supabase
+    .from('programs')
+    .select('id')
+    .eq('id', programId)
+    .eq('client_id', clientId)
+    .maybeSingle()
+
+  if (!ownProgram) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
   // Upsert de l'override (un seul override par originalDayId)
   const { data: override, error } = await supabase
     .from('schedule_overrides')
@@ -52,12 +65,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  // Créer une notification pour le coach
-  await supabase.from('notifications').insert({
-    user_id: client.coach_id,
+  // Notification pour le coach (table admin_notifications)
+  const { data: me } = await supabase
+    .from('users').select('name, last_name').eq('id', user.id).maybeSingle()
+  const who = [me?.name, me?.last_name].filter(Boolean).join(' ') || 'Un client'
+  const when = new Date(newDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+
+  await notifyAdmins({
     type: 'schedule_override',
-    content: `Un client a déplacé une séance au ${new Date(newDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.`,
-    sent: false,
+    title: `${who} a déplacé une séance`,
+    body: `Nouvelle date : ${when}.`,
+    link: `/admin/clients?id=${clientId}`,
   })
 
   return NextResponse.json({ override })

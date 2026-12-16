@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
 import { Field, TextArea, Title, Text, Option } from './Fields'
 import Link from 'next/link'
 import { FormData, INITIAL, STEPS, GOALS, GOAL_LABELS, LEVEL_LABELS } from './types'
 
-const supabase = createClient()
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /* -------------------- RECAP ROW -------------------- */
 
@@ -65,6 +65,12 @@ const EXTENDED_INITIAL: ExtendedFormData = {
 }
 
 export default function Steps() {
+  const router = useRouter()
+  // Écran d'entrée : on demande l'email avant tout (compte existant → connexion)
+  const [gate, setGate] = useState<'email' | 'form'>('email')
+  const [gateLoading, setGateLoading] = useState(false)
+  const [gateError, setGateError] = useState('')
+  const [mailOk, setMailOk] = useState(true)
   const [step, setStep] = useState(0)
   // goal = classement ordonné des objectifs (du + important au - important)
   const [goal, setGoal] = useState<string[]>([])
@@ -91,6 +97,31 @@ export default function Steps() {
     setGoal(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
   }
 
+  function goToLogin(email: string) {
+    router.push(`/login?view=login&exists=1&email=${encodeURIComponent(email.trim().toLowerCase())}`)
+  }
+
+  async function handleEmailGate() {
+    const email = form.email.trim().toLowerCase()
+    if (!EMAIL_RE.test(email)) { setGateError('Entre une adresse email valide.'); return }
+    setGateLoading(true); setGateError('')
+    try {
+      const res = await fetch('/api/auth/check-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.status === 429) { setGateError(data.error ?? 'Trop de tentatives.'); setGateLoading(false); return }
+      if (data.exists) { goToLogin(email); return }
+    } catch {
+      // Vérification impossible : on laisse continuer, /api/register refuse de toute façon les doublons
+    }
+    updateField('email', email)
+    setGate('form')
+    setGateLoading(false)
+  }
+
   async function handleSubmit() {
     setLoading(true)
     setError('')
@@ -99,54 +130,22 @@ export default function Steps() {
     const goalOrdered = goal.map((id, i) => `${i + 1}. ${GOAL_LABELS[id] ?? id}`).join(' · ')
 
     try {
-      // 1. Créer le compte Supabase Auth
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: form.email.trim(),
-        password: form.password,
-        options: { data: { name: form.prénom.trim(), last_name: form.nom.trim() } },
+      const { password_confirm, ...rest } = form
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...rest, goal: goalOrdered }),
       })
+      const data = await res.json().catch(() => ({}))
 
-      if (authError || !authData.user) {
-        setError(authError?.message ?? 'Erreur lors de la création du compte.')
+      if (res.status === 409) { goToLogin(form.email); return }
+      if (!res.ok) {
+        setError(data.error ?? "Erreur lors de l'envoi. Réessaie dans un instant.")
         setLoading(false)
         return
       }
 
-      const userId = authData.user.id
-
-      // 2. Profil users
-      await supabase.from('users').upsert({
-        id: userId,
-        email: form.email.trim(),
-        name: form.prénom.trim(),
-        last_name: form.nom.trim(),
-        role: 'client',
-      })
-
-      // 3. Profil client
-      await supabase.from('clients').upsert({
-        user_id: userId,
-        phone: form.number.trim(),
-        whatsapp_id: form.number.trim().replace(/\D/g, ''),
-        goal: goalOrdered,
-        status: 'pending', // candidature — le coach activera
-        notes_public: [
-          form.sex         && `Sexe : ${form.sex}`,
-          form.age         && `Âge : ${form.age}`,
-          form.level       && `Niveau : ${LEVEL_LABELS[form.level] ?? form.level}`,
-          form.injuries    && `Blessures : ${form.injuries}`,
-          form.maladies    && `Maladies : ${form.maladies}`,
-          goalOrdered      && `Objectifs (ordre) : ${goalOrdered}`,
-        ].filter(Boolean).join('\n'),
-      })
-
-      // 4. Envoyer aussi au coach via l'API existante
-      await fetch('/api/candidature', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...(({ password, password_confirm, ...rest }) => rest)(form), goal: goalOrdered, goalRanking: goal }),
-      })
-
+      setMailOk(data.mail?.client !== false)
       setSubmitted(true)
     } catch {
       setError('Erreur réseau. Vérifie ta connexion et réessaie.')
@@ -181,6 +180,11 @@ export default function Steps() {
           <p className="text-xs text-dim leading-relaxed">
             Ton compte est créé mais en attente d'activation par le coach. Tu recevras un email dès que ton accès est ouvert.
           </p>
+          {!mailOk && (
+            <p className="text-xs text-amber-400 leading-relaxed mt-2">
+              L'email de confirmation n'a pas pu t'être envoyé, mais ta candidature est bien reçue par le coach.
+            </p>
+          )}
         </div>
 
         <Link href="/login?view=login"
@@ -192,6 +196,43 @@ export default function Steps() {
         <Link href="/" className="text-xs text-dim tracking-widest border-b border-dim hover:text-dim/80 hover:border-dim/80">
           Revenir au site
         </Link>
+      </div>
+    )
+  }
+
+  // ── ÉCRAN D'ENTRÉE : email ────────────────────────────────────────
+
+  if (gate === 'email') {
+    return (
+      <div className="min-h-[340px] flex items-center justify-center">
+        <div className="w-full max-w-xl text-center space-y-6 animate-fade">
+          <Title>Commence ici</Title>
+          <Text>Entre ton email. Si tu as déjà un compte, on te connecte directement. Sinon, on te pose quelques questions.</Text>
+          <Field
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="Email"
+            value={form.email}
+            onChange={e => { updateField('email', e.target.value); setGateError('') }}
+            onKeyDown={e => { if (e.key === 'Enter') handleEmailGate() }}
+          />
+          {gateError && <p className="text-red-400 text-sm">{gateError}</p>}
+          <button
+            onClick={handleEmailGate}
+            disabled={gateLoading || !form.email.trim()}
+            className="w-full py-3 rounded-2xl bg-accent text-black font-semibold hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            {gateLoading ? 'Vérification...' : 'Continuer →'}
+          </button>
+        </div>
+
+        <style jsx>{`
+          .animate-fade { animation: fade 0.35s ease-out; }
+          @keyframes fade {
+            from { opacity: 0; transform: translateY(8px); filter: blur(6px); }
+            to   { opacity: 1; transform: translateY(0);   filter: blur(0); }
+          }
+        `}</style>
       </div>
     )
   }
@@ -305,8 +346,11 @@ export default function Steps() {
           {step === 4 && (
             <>
               <Title>Prêt à démarrer ?</Title>
-              <Field placeholder="Email" type="email" value={form.email} onChange={e => updateField('email', e.target.value)} />
-              <Field placeholder="Numéro de téléphone" type="tel" value={form.number} onChange={e => updateField('number', e.target.value)} />
+              <Field placeholder="Email" type="email" value={form.email} readOnly />
+              <button onClick={() => setGate('email')} className="text-xs text-dim hover:text-cream transition -mt-3">
+                Changer d'email
+              </button>
+              <Field placeholder="Numéro de téléphone" type="tel" inputMode="tel" autoComplete="tel" value={form.number} onChange={e => updateField('number', e.target.value)} />
               <div className="h-px bg-white/5 my-1" />
               <Field placeholder="Mot de passe (6 caractères min.)" type="password" value={form.password} onChange={e => updateField('password', e.target.value)} />
               <Field placeholder="Confirmer le mot de passe" type="password" value={form.password_confirm} onChange={e => updateField('password_confirm', e.target.value)} />

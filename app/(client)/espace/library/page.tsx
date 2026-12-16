@@ -3,6 +3,8 @@ import path from 'path'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import LibraryView from '@/components/client/espace/LibraryView'
+import CoachDocuments from '@/components/client/espace/CoachDocuments'
+import type { ClientFile } from '@/lib/clientFiles'
 import { TOOLS } from '@/lib/tools'
 import type { Product } from '@/lib/types'
 
@@ -19,8 +21,12 @@ export default async function LibraryPage() {
   if (!user) redirect('/login')
 
   const { data: client } = await supabase
-    .from('clients').select('status').eq('user_id', user.id).maybeSingle()
+    .from('clients').select('id, status').eq('user_id', user.id).maybeSingle()
   const isActiveClient = client?.status === 'active'
+
+  const { data: files } = client?.id
+    ? await supabase.from('client_files').select('*').eq('client_id', client.id).order('created_at', { ascending: false })
+    : { data: [] }
 
   const { data: orders } = await supabase
     .from('orders').select('product_id').eq('user_id', user.id).eq('status', 'paid')
@@ -36,6 +42,7 @@ export default async function LibraryPage() {
       isActiveClient={isActiveClient}
       products={(products ?? []) as Product[]}
       roadmapSlugs={getRoadmapSlugs()}
+      documents={<CoachDocuments files={(files ?? []) as ClientFile[]} />}
     />
   )
 }

@@ -3,28 +3,30 @@
 import { useState } from 'react'
 import {
   ClipboardList,
-  MessageCircleMore,
+  FolderOpen,
   StickyNote,
   Plus,
   Pencil,
 } from 'lucide-react'
 import ProgramEditor from './ProgramEditor'
-import MessagesPanel from '@/components/client/MessagesPanel'
-import type { Program, CoachNote, Message } from '@/lib/types'
+import ClientInfoCard from './ClientInfoCard'
+import ClientFilesPanel from './ClientFilesPanel'
+import type { Program, CoachNote } from '@/lib/types'
+import type { ClientFile } from '@/lib/clientFiles'
 
-type Tab = 'programme' | 'messages' | 'notes'
+type Tab = 'programme' | 'echanges' | 'notes'
 
 const TABS = [
-  { id: 'programme', label: 'Programme', icon: ClipboardList     },
-  { id: 'messages',  label: 'Messages',  icon: MessageCircleMore },
-  { id: 'notes',     label: 'Notes',     icon: StickyNote        },
+  { id: 'programme', label: 'Programme', icon: ClipboardList },
+  { id: 'echanges',  label: 'Échanges',  icon: FolderOpen    },
+  { id: 'notes',     label: 'Notes',     icon: StickyNote    },
 ] as const
 
 interface Props {
   client: any
   program: Program | null
   note: CoachNote | null
-  messages: Message[]
+  files: ClientFile[]
   currentUserId: string
 }
 
@@ -32,7 +34,7 @@ export default function ClientDetail({
   client,
   program: initialProgram,
   note,
-  messages,
+  files,
   currentUserId,
 }: Props) {
   const [tab, setTab]         = useState<Tab>('programme')
@@ -40,7 +42,7 @@ export default function ClientDetail({
   const [editing, setEditing] = useState(false)
 
   const clientId   = client.id
-  const clientName = client.user?.name ?? '—'
+  const clientName = [client.user?.name, client.user?.last_name].filter(Boolean).join(' ') || '—'
 
   // ── Vue Programme ────────────────────────────────────────
   const ProgrammeTab = () => {
@@ -173,6 +175,13 @@ export default function ClientDetail({
   return (
     <div className="flex flex-col h-full">
 
+      {/* Infos client */}
+      {!editing && (
+        <div className="px-4 md:px-6 pt-4 md:pt-6">
+          <ClientInfoCard client={client} />
+        </div>
+      )}
+
       {/* Onglets */}
       {!editing && (
         <div className="flex items-center gap-1 px-4 pt-4 pb-0 border-b border-border">
@@ -200,12 +209,13 @@ export default function ClientDetail({
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
         {tab === 'programme' && <ProgrammeTab />}
 
-        {tab === 'messages' && (
-          <MessagesPanel
-            messages={messages}
+        {tab === 'echanges' && (
+          <ClientFilesPanel
+            clientId={clientId}
+            clientName={clientName}
+            phone={client.phone ?? null}
             currentUserId={currentUserId}
-            coachId={currentUserId}
-            coachName="Vous"
+            initialFiles={files}
           />
         )}
 

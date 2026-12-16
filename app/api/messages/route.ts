@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-
-const COACH_WHATSAPP = '33768704364'
+import { notifyAdmins } from '@/lib/adminNotify'
+import { COACH_WHATSAPP } from '@/lib/whatsapp'
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   // Récupérer le nom du client pour le préfixe WhatsApp
   const { data: profile } = await supabase
     .from('users')
-    .select('name, last_name')
+    .select('name, last_name, role')
     .eq('id', user.id)
     .single()
 
@@ -37,6 +37,17 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     return NextResponse.json({ error: 'Erreur envoi' }, { status: 500 })
+  }
+
+  // Notifier l'admin quand c'est un client qui écrit
+  if (profile?.role !== 'admin') {
+    const who = [profile?.name, profile?.last_name].filter(Boolean).join(' ') || 'Un client'
+    await notifyAdmins({
+      type: 'message',
+      title: `Nouveau message de ${who}`,
+      body: content.trim(),
+      link: '/admin/clients',
+    })
   }
 
   // Construire le lien wa.me avec préfixe identifiant le client

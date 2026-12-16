@@ -74,7 +74,7 @@ export default async function DashboardPage() {
       <div className="mb-6">
         <div className="flex items-center justify-between mb-3">
           <p className="text-xs text-dim uppercase tracking-wider">Clients actifs</p>
-          <Link href="/clients" className="text-xs text-accent hover:underline">Voir tous →</Link>
+          <Link href="/admin/clients" className="text-xs text-accent hover:underline">Voir tous →</Link>
         </div>
         <div className="glass shadow-glass overflow-x-auto">
           <table className="w-full min-w-[400px]">

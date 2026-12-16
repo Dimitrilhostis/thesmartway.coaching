@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { notifyAdmins } from '@/lib/adminNotify'
 
 export async function POST(req: Request) {
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY
@@ -34,11 +35,19 @@ export async function POST(req: Request) {
   }
 
   const session    = event.data.object as Stripe.Checkout.Session
-  const userId     = session.metadata?.user_id
-  const productIds = session.metadata?.product_ids?.split(',').filter(Boolean) ?? []
+  // Accepte les deux formats de metadata (/api/checkout et /api/stripe/checkout)
+  const userId     = session.metadata?.user_id ?? session.metadata?.userId ?? session.client_reference_id ?? undefined
+  const productIds = (session.metadata?.product_ids ?? session.metadata?.productId ?? '').split(',').filter(Boolean)
 
   if (!userId || !productIds.length) {
     return NextResponse.json({ error: 'Missing metadata' }, { status: 400 })
+  }
+
+  // Stripe peut renvoyer le même événement : on ne crée pas les commandes deux fois
+  const { data: already } = await supabaseAdmin
+    .from('orders').select('id').eq('stripe_session_id', session.id).limit(1)
+  if (already?.length) {
+    return NextResponse.json({ received: true, duplicate: true })
   }
 
   // ── 1. Créer les orders ───────────────────────────────────
@@ -73,6 +82,14 @@ export async function POST(req: Request) {
     .from('products')
     .select('name, file_url')
     .in('id', productIds)
+
+  // ── 3b. Notifier l'admin ──────────────────────────────────
+  await notifyAdmins({
+    type: 'purchase',
+    title: `Nouvel achat : ${(products ?? []).map(p => p.name).join(', ') || 'produit'}`,
+    body: `${((session.amount_total ?? 0) / 100).toFixed(2).replace('.', ',')} € — ${session.customer_details?.email ?? session.customer_email ?? 'client'}`,
+    link: '/admin/boutique',
+  })
 
   // ── 4. Récupérer l'email de l'user ────────────────────────
   const { data: { user } } = await supabaseAdmin.auth.admin.getUserById(userId)
