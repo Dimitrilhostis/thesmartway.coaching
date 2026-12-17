@@ -93,7 +93,6 @@ export async function middleware(request: NextRequest) {
     return redirectTo(new URL(dest, request.url))
   }
 
-  supabaseResponse.headers.set('x-pathname', request.nextUrl.pathname)
   return supabaseResponse
 }
 
