@@ -21,6 +21,11 @@ export default async function ComptePage() {
   return (
     <div className="max-w-xl mx-auto px-4 md:px-6 py-6 md:py-8 pb-24 md:pb-8">
 
+    <Link href="/">Revenir au site</Link>
+    <Link href="/" className="flex items-center justify-center gap-2 w-full btn-ghost py-3 rounded-2xl text-sm mb-4">
+        Revenir au site
+    </Link>
+
       {/* Header */}
       <div className="card rounded-2xl border border-border p-5 flex items-center gap-4 mb-4">
         <div className="w-12 h-12 rounded-full bg-white/8 border border-border flex items-center justify-center font-display text-xl text-cream shrink-0">

@@ -27,11 +27,8 @@ export default function NotificationsView({
   const others = items.filter(n => !n.important)
   const unreadOf = (l: Notification[]) => l.filter(n => !n.read_at).length
 
-  // Onglet d'ouverture : celui demandé (?tab=), sinon l'actu — sauf si le coach a
-  // laissé un message important non lu, qui passe avant.
-  const [tab, setTab] = useState<Tab>(
-    initialTab ?? (unreadOf(initial.filter(n => n.important)) > 0 ? 'important' : news ? 'actu' : 'important'),
-  )
+  // Onglet d'ouverture : celui demandé (?tab=), sinon toujours l'actu
+  const [tab, setTab] = useState<Tab>(initialTab ?? 'actu')
 
   // Point « nouveau » sur l'onglet Actu : mémorisé dans le navigateur, rien n'est stocké en base
   useEffect(() => {
