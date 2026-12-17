@@ -72,16 +72,16 @@ Deux options :
 
 Le webhook est préparé dans `app/api/whatsapp/webhook/route.ts`.
 
-## Actu quotidienne (IA + validation)
+## Actu quotidienne (rédigée avec une IA de chat, validée par le coach)
 
-Chaque matin (05:00 UTC, cf. `vercel.json`), `/api/cron/news` demande à Claude de chercher
-l'actu du jour (sport, nutrition, développement personnel, psychologie) et d'en tirer 5 articles.
-Le résultat est un **brouillon** : tu le relis, le corriges et le publies depuis `/admin/actu`.
-Les clients voient la dernière actu publiée dans **Notifications → Actu**.
+Aucune clé API, aucun coût : le coach utilise l'IA de son choix (ChatGPT, Gemini, Claude…).
 
-1. Supabase → SQL Editor : exécuter `supabase/migrations/20261217_daily_news.sql`
-2. Variables d'environnement (Vercel → Settings → Environment Variables) :
-   - `ANTHROPIC_API_KEY` — clé API Anthropic
-   - `CRON_SECRET` — chaîne aléatoire longue (Vercel l'envoie au cron ; sans elle la route refuse tout)
-   - `NEWS_MODEL` — optionnel (défaut `claude-sonnet-5-5`)
-3. Redéployer. Test immédiat : `/admin/actu` → « Générer l'actu du jour ».
+1. Supabase → SQL Editor : exécuter `supabase/migrations/20261217_daily_news.sql` (une seule fois)
+2. Chaque jour, dans `/admin/actu` :
+   1. copier le script (date du jour déjà incluse) et le coller dans l'IA, recherche web activée ;
+   2. coller la réponse de l'IA, « Analyser », puis « Enregistrer comme brouillon » ;
+   3. relire, vérifier les liens, corriger si besoin, puis « Publier ».
+3. Les clients voient la dernière actu publiée dans **Notifications → Actu**.
+
+Le script et le lecteur de réponse sont dans `lib/news.ts` (`buildNewsPrompt` / `parseNewsInput`) :
+si tu changes le format demandé à l'IA dans l'un, adapte l'autre.

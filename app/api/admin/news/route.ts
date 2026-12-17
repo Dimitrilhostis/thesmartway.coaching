@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { generateDailyDraft } from '@/lib/newsGenerator'
-import { normalizeArticles } from '@/lib/news'
+import { normalizeArticles, parisDate } from '@/lib/news'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -21,30 +19,48 @@ async function requireAdmin() {
   return { supabase }
 }
 
-// POST { action: 'generate' } → (re)génère le brouillon du jour
+// POST { action: 'import', articles } → enregistre le brouillon du jour (réponse de l'IA relue)
 export async function POST(request: NextRequest) {
   const auth = await requireAdmin()
   if (auth.error) return auth.error
 
   const body = await request.json().catch(() => null)
-  if (body?.action !== 'generate') {
+  if (body?.action !== 'import') {
     return NextResponse.json({ error: 'Action inconnue' }, { status: 400 })
   }
 
-  try {
-    const result = await generateDailyDraft(undefined, { replaceDraft: true })
-    if (result.state === 'exists') {
-      return NextResponse.json(
-        { error: "L'actu du jour est déjà publiée. Retire-la de la publication pour la regénérer." },
-        { status: 409 },
-      )
-    }
-    return NextResponse.json({ news: result.news })
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Erreur inconnue'
-    console.error('[admin/news] generate:', message)
-    return NextResponse.json({ error: `Génération impossible : ${message}` }, { status: 500 })
+  const articles = normalizeArticles(body.articles)
+  if (!articles.length) {
+    return NextResponse.json({ error: 'Aucun article complet à enregistrer.' }, { status: 400 })
   }
+
+  const date = parisDate()
+
+  const { data: existing } = await auth.supabase
+    .from('daily_news').select('id, status').eq('news_date', date).maybeSingle()
+  if (existing?.status === 'published') {
+    return NextResponse.json(
+      { error: "L'actu du jour est déjà publiée. Retire-la de la publication pour la remplacer." },
+      { status: 409 },
+    )
+  }
+
+  // Client « utilisateur » : la RLS (is_admin) fait foi
+  const { data, error } = await auth.supabase
+    .from('daily_news')
+    .upsert(
+      {
+        news_date: date, status: 'draft', articles, model: 'manuel',
+        generated_at: new Date().toISOString(), published_at: null,
+      },
+      { onConflict: 'news_date' },
+    )
+    .select('*')
+    .single()
+  if (error || !data) {
+    return NextResponse.json({ error: error?.message ?? 'Enregistrement impossible' }, { status: 500 })
+  }
+  return NextResponse.json({ news: data })
 }
 
 // PATCH { id, articles?, status? } → enregistre les retouches et/ou publie
@@ -78,7 +94,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'Rien à modifier' }, { status: 400 })
   }
 
-  // Client « utilisateur » : la RLS (is_admin) fait foi
   const { data, error } = await auth.supabase
     .from('daily_news').update(patch).eq('id', id).select('*').single()
   if (error || !data) {

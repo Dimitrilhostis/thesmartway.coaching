@@ -158,6 +158,7 @@ export default function NewsFeed({ news }: { news: DailyNews | null }) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <KindPill kind={a.kind} />
+                <span className="text-[11px] text-dim">{TOPIC_LABELS[a.topic]}</span>
               </div>
               <p className="text-sm font-medium text-cream leading-snug">{a.title}</p>
               <p className="text-xs text-muted mt-0.5 line-clamp-2">{a.teaser}</p>

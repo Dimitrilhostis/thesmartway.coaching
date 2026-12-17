@@ -18,7 +18,7 @@ export default async function AdminNewsPage() {
   return (
     <div className="p-4 md:p-6 max-w-3xl mx-auto">
       <h1 className="font-display text-2xl md:text-3xl tracking-wide text-cream mb-1">ACTU</h1>
-      <p className="text-muted text-sm mb-5">Valide l&apos;actu du jour avant qu&apos;elle apparaisse chez les clients.</p>
+      <p className="text-muted text-sm mb-5">Prépare l&apos;actu du jour avec une IA, relis-la, puis publie-la.</p>
       <AdminNewsEditor initial={rows} today={parisDate()} />
     </div>
   )
