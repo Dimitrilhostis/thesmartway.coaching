@@ -23,6 +23,7 @@ export default function AdminNav({ user, unreadNotifs = 0 }: { user: User; unrea
     { href: '/admin/clients',        label: 'Clients' },
     { href: '/admin/boutique', label: 'Boutique' },
     { href: '/admin/roadmaps', label: 'Roadmaps' },
+    { href: '/admin/actu', label: 'Actu' },
     { href: '/admin/notifications', label: 'Notifications' },
   ]
 

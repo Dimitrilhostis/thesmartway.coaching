@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarClock, MessageCircleMore, ShoppingBag, UserPlus, Bell } from 'lucide-react'
+import { CalendarClock, MessageCircleMore, Newspaper, ShoppingBag, UserPlus, Bell } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import type { AdminNotification } from '@/lib/types'
 
@@ -11,6 +11,7 @@ const ICONS = {
   schedule_override: CalendarClock,
   message:           MessageCircleMore,
   purchase:          ShoppingBag,
+  news:              Newspaper,
 } as const
 
 function timeAgo(iso: string): string {

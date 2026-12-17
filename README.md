@@ -71,3 +71,17 @@ Deux options :
 - **Meta Cloud API** : gratuit mais setup plus long — developers.facebook.com/docs/whatsapp
 
 Le webhook est préparé dans `app/api/whatsapp/webhook/route.ts`.
+
+## Actu quotidienne (IA + validation)
+
+Chaque matin (05:00 UTC, cf. `vercel.json`), `/api/cron/news` demande à Claude de chercher
+l'actu du jour (sport, nutrition, développement personnel, psychologie) et d'en tirer 5 articles.
+Le résultat est un **brouillon** : tu le relis, le corriges et le publies depuis `/admin/actu`.
+Les clients voient la dernière actu publiée dans **Notifications → Actu**.
+
+1. Supabase → SQL Editor : exécuter `supabase/migrations/20261217_daily_news.sql`
+2. Variables d'environnement (Vercel → Settings → Environment Variables) :
+   - `ANTHROPIC_API_KEY` — clé API Anthropic
+   - `CRON_SECRET` — chaîne aléatoire longue (Vercel l'envoie au cron ; sans elle la route refuse tout)
+   - `NEWS_MODEL` — optionnel (défaut `claude-sonnet-5-5`)
+3. Redéployer. Test immédiat : `/admin/actu` → « Générer l'actu du jour ».

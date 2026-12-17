@@ -271,7 +271,7 @@ export interface CartItem {
 
 export interface AdminNotification {
   id: string
-  type: 'candidature' | 'schedule_override' | 'message' | 'purchase'
+  type: 'candidature' | 'schedule_override' | 'message' | 'purchase' | 'news'
   title: string
   body: string | null
   link: string | null

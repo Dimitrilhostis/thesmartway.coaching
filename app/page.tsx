@@ -10,7 +10,8 @@ import {
   MessageCircleMore,
   Salad,
   Hand,
-  Book
+  Book,
+  Newspaper
 } from 'lucide-react'
 
 interface RoadmapMeta { slug: string; title: string; emoji: string; color: string }
@@ -84,6 +85,12 @@ export default async function HomePage() {
       title: 'Nutrition',
       desc: 'Une roadmap conçue par nos experts pour vous guider vers la liberté alimentaire.',
       href: '/roadmaps',
+    },
+    {
+      icon: Newspaper,
+      title: 'Actu du jour',
+      desc: "5 articles par jour : progrès scientifiques, nutrition, sport et mental. L'essentiel, sans te noyer.",
+      href: '/espace/notification?tab=actu',
     },
   ]
 
