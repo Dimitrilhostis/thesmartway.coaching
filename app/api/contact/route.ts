@@ -1,20 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { notifyAdmins } from '@/lib/adminNotify'
+import { esc } from '@/lib/html'
+import { clientIp, rateLimit } from '@/lib/rateLimit'
 
 const CONTACT_TO_EMAIL = 'thesmartway.coaching@gmail.com'
 const CONTACT_FROM_EMAIL = 'The Smart Way <onboarding@resend.dev>'
 
 export async function POST(request: NextRequest) {
+  if (!rateLimit(`contact:${clientIp(request)}`, 3, 10 * 60_000)) {
+    return NextResponse.json({ error: 'Trop de tentatives. Réessaie dans quelques minutes.' }, { status: 429 })
+  }
+
   try {
     const body = await request.json()
 
-    const firstName = String(body?.firstName || '').trim()
-    const lastName = String(body?.lastName || '').trim()
-    const email = String(body?.email || '').trim()
-    const phone = String(body?.phone || '').trim()
-    const subject = String(body?.subject || '').trim()
-    const message = String(body?.message || '').trim()
+    const firstName = String(body?.firstName || '').trim().slice(0, 80)
+    const lastName = String(body?.lastName || '').trim().slice(0, 80)
+    const email = String(body?.email || '').trim().slice(0, 254)
+    const phone = String(body?.phone || '').trim().slice(0, 30)
+    const subject = String(body?.subject || '').trim().slice(0, 120)
+    const message = String(body?.message || '').trim().slice(0, 5000)
 
     if (!firstName || !lastName || !email || !subject || !message) {
       return NextResponse.json(
@@ -23,13 +29,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const safe = (value: string) =>
-      value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: 'Adresse e-mail invalide.' }, { status: 400 })
+    }
 
     const html = `
       <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#1a1a1a">
@@ -40,23 +42,23 @@ export async function POST(request: NextRequest) {
 
         <div style="background:#f9f9f9;padding:28px 32px;border-radius:0 0 12px 12px">
           <h2 style="font-size:18px;margin:0 0 20px;color:#1C2B1C">
-            ${safe(firstName)} ${safe(lastName)}
+            ${esc(firstName)} ${esc(lastName)}
           </h2>
 
           <table style="width:100%;border-collapse:collapse;font-size:14px">
             <tr style="border-bottom:1px solid #e5e5e5">
               <td style="padding:10px 0;color:#666;width:40%">Email</td>
               <td style="padding:10px 0;font-weight:500">
-                <a href="mailto:${safe(email)}" style="color:#4A6741">${safe(email)}</a>
+                <a href="mailto:${esc(email)}" style="color:#4A6741">${esc(email)}</a>
               </td>
             </tr>
             <tr style="border-bottom:1px solid #e5e5e5">
               <td style="padding:10px 0;color:#666">Téléphone</td>
-              <td style="padding:10px 0">${phone ? safe(phone) : '—'}</td>
+              <td style="padding:10px 0">${phone ? esc(phone) : '—'}</td>
             </tr>
             <tr>
               <td style="padding:10px 0;color:#666">Type de demande</td>
-              <td style="padding:10px 0">${safe(subject)}</td>
+              <td style="padding:10px 0">${esc(subject)}</td>
             </tr>
           </table>
 
@@ -65,7 +67,7 @@ export async function POST(request: NextRequest) {
           </h3>
 
           <div style="font-size:14px;line-height:1.7;color:#333;background:#fff;padding:16px;border-radius:10px;border:1px solid #ececec;white-space:pre-wrap;">
-            ${safe(message)}
+            ${esc(message)}
           </div>
         </div>
       </div>
@@ -85,7 +87,7 @@ export async function POST(request: NextRequest) {
       from: CONTACT_FROM_EMAIL,
       to: CONTACT_TO_EMAIL,
       replyTo: email,
-      subject: `Contact — ${subject} — ${firstName} ${lastName}`,
+      subject: `Contact — ${subject} — ${firstName} ${lastName}`.replace(/[\r\n]+/g, ' '),
       html,
     })
 

@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
-
-const supabase = createClient()
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -176,15 +173,16 @@ export default function InvitePage() {
 
   useEffect(() => {
     async function checkToken() {
-      const { data } = await supabase
-        .from('invitations')
-        .select('email, used, expires_at')
-        .eq('token', token)
-        .single()
-      if (!data || data.used || new Date(data.expires_at) < new Date()) {
+      try {
+        const response = await fetch(`/api/invite/accept?token=${encodeURIComponent(token)}`)
+        const data = await response.json()
+        if (!response.ok || !data.valid) {
+          setInvalid(true)
+        } else {
+          setForm(prev => ({ ...prev, email: data.email }))
+        }
+      } catch {
         setInvalid(true)
-      } else {
-        setForm(prev => ({ ...prev, email: data.email }))
       }
       setChecking(false)
     }
@@ -227,65 +225,55 @@ export default function InvitePage() {
     setLoading(true)
     setError('')
 
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email: form.email.trim(),
-      password: form.password,
-      options: { data: { name: form.prénom.trim(), last_name: form.nom.trim() } },
-    })
-
-    if (authError || !authData.user) {
-      setError(authError?.message ?? 'Erreur lors de la création du compte.')
+    try {
+      const response = await fetch('/api/invite/accept', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token,
+          prénom: form.prénom,
+          nom: form.nom,
+          number: form.number,
+          password: form.password,
+          goal: GOAL_LABELS[goal] ?? goal,
+          notes: [
+            form.sex         && `Sexe : ${form.sex}`,
+            form.poids       && `Poids : ${form.poids}`,
+            form.taille      && `Taille : ${form.taille}`,
+            form.age         && `Âge : ${form.age}`,
+            form.situation   && `Situation : ${form.situation}`,
+            form.job         && `Job : ${form.job}`,
+            form.time_extra  && `Temps dispo : ${form.time_extra}`,
+            form.equipment   && `Matériel : ${form.equipment}`,
+            form.level       && `Niveau : ${LEVEL_LABELS[form.level] ?? form.level}`,
+            form.injuries    && `Blessures : ${form.injuries}`,
+            form.sports      && `Sports : ${form.sports}`,
+            form.sleep_hours    && `Sommeil : ${form.sleep_hours}`,
+            form.sleep_quality  && `Qualité sommeil : ${form.sleep_quality}/5`,
+            form.sleep_schedule && `Coucher : ${form.sleep_schedule}`,
+            form.meals          && `Repas/jour : ${form.meals}`,
+            form.food_quality   && `Repas type : ${form.food_quality}`,
+            form.cravings       && `Craquages : ${form.cravings}`,
+            form.why         && `Pourquoi : ${form.why}`,
+            form.commitment  && `Engagement : ${COMMITMENT_LABELS[form.commitment] ?? form.commitment}`,
+            form.quitting    && `Abandons : ${form.quitting}`,
+            form.short_goal  && `Objectif 3 mois : ${form.short_goal}`,
+            form.dream       && `Rêves : ${form.dream}`,
+            form.why_me      && `Pourquoi moi : ${form.why_me}`,
+          ].filter(Boolean).join('\n'),
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        setError(data.error ?? 'Erreur lors de la création du compte.')
+        return
+      }
+      setSubmitted(true)
+    } catch {
+      setError('Erreur lors de la création du compte.')
+    } finally {
       setLoading(false)
-      return
     }
-
-    const userId = authData.user.id
-
-    await supabase.from('users').upsert({
-      id: userId, email: form.email.trim(),
-      name: form.prénom.trim(), last_name: form.nom.trim(), role: 'client',
-    })
-
-    await supabase.from('clients').upsert({
-      user_id: userId,
-      phone: form.number.trim(),
-      whatsapp_id: form.number.trim().replace(/\D/g, ''),
-      goal: GOAL_LABELS[goal] ?? goal,
-      status: 'active',
-      notes_public: [
-        form.sex         && `Sexe : ${form.sex}`,
-        form.poids       && `Poids : ${form.poids}`,
-        form.taille      && `Taille : ${form.taille}`,
-        form.age         && `Âge : ${form.age}`,
-        form.situation   && `Situation : ${form.situation}`,
-        form.job         && `Job : ${form.job}`,
-        form.time_extra  && `Temps dispo : ${form.time_extra}`,
-        form.equipment   && `Matériel : ${form.equipment}`,
-        form.level       && `Niveau : ${LEVEL_LABELS[form.level] ?? form.level}`,
-        form.injuries    && `Blessures : ${form.injuries}`,
-        form.sports      && `Sports : ${form.sports}`,
-        form.sleep_hours    && `Sommeil : ${form.sleep_hours}`,
-        form.sleep_quality  && `Qualité sommeil : ${form.sleep_quality}/5`,
-        form.sleep_schedule && `Coucher : ${form.sleep_schedule}`,
-        form.meals          && `Repas/jour : ${form.meals}`,
-        form.food_quality   && `Repas type : ${form.food_quality}`,
-        form.cravings       && `Craquages : ${form.cravings}`,
-        form.why         && `Pourquoi : ${form.why}`,
-        form.commitment  && `Engagement : ${COMMITMENT_LABELS[form.commitment] ?? form.commitment}`,
-        form.quitting    && `Abandons : ${form.quitting}`,
-        form.short_goal  && `Objectif 3 mois : ${form.short_goal}`,
-        form.dream       && `Rêves : ${form.dream}`,
-        form.why_me      && `Pourquoi moi : ${form.why_me}`,
-      ].filter(Boolean).join('\n'),
-    })
-
-    await supabase
-      .from('invitations')
-      .update({ used: true, used_at: new Date().toISOString() })
-      .eq('token', token)
-
-    setSubmitted(true)
-    setLoading(false)
   }
 
   // ── States ────────────────────────────────────────────────────────

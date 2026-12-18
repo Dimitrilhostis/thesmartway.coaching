@@ -6,10 +6,10 @@ type Props = {
 
 export default function BuyButton({ productId }: Props) {
   async function handleBuy() {
-    const res = await fetch('/api/stripe/checkout', {
+    const res = await fetch('/api/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productId }),
+      body: JSON.stringify({ productIds: [productId] }),
     })
 
     const data = await res.json()

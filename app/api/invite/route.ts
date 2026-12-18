@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     .single()
 
   if (existing) {
-    const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL}/invite/${existing.token}`
+    const inviteUrl = `${process.env.NEXT_PUBLIC_SITE_URL}/invite/${existing.token}`
     return NextResponse.json({ token: existing.token, url: inviteUrl, reused: true })
   }
 
@@ -42,6 +42,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Erreur création invitation' }, { status: 500 })
   }
 
-  const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL}/invite/${invitation.token}`
+  const inviteUrl = `${process.env.NEXT_PUBLIC_SITE_URL}/invite/${invitation.token}`
   return NextResponse.json({ token: invitation.token, url: inviteUrl })
 }

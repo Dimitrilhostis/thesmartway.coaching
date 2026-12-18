@@ -14,11 +14,23 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  const { data: profile } = await supabase.from('users').select('role').eq('id', user.id).maybeSingle()
+  if (profile?.role !== 'admin') {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
   const body = await req.json()
   const { clientId, phaseName, scheduleMode, weekCount, startDate, status, week, freeDays } = body
 
+  const programStatus = status ?? 'draft'
   if (!phaseName || !scheduleMode) {
     return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+  }
+  if (!['recurring', 'free'].includes(scheduleMode)) {
+    return NextResponse.json({ error: 'Invalid scheduleMode' }, { status: 400 })
+  }
+  if (!['draft', 'published'].includes(programStatus)) {
+    return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
   }
 
   // ── 1. Créer le programme ─────────────────────────────────
@@ -30,7 +42,7 @@ export async function POST(req: Request) {
       schedule_mode: scheduleMode,
       week_count:    weekCount,
       start_date:    startDate ?? null,
-      status:        status ?? 'draft',
+      status:        programStatus,
       created_by:    user.id,
     })
     .select()

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { notifyAdmins } from '@/lib/adminNotify'
 import { COACH_WHATSAPP } from '@/lib/whatsapp'
 
@@ -12,9 +12,13 @@ export async function POST(request: NextRequest) {
   }
 
   const { content, receiverId } = await request.json()
+  const messageContent = String(content ?? '').trim().slice(0, 4000)
 
-  if (!content?.trim()) {
+  if (!messageContent) {
     return NextResponse.json({ error: 'Message vide' }, { status: 400 })
+  }
+  if (typeof receiverId !== 'string' || !receiverId.trim()) {
+    return NextResponse.json({ error: 'Destinataire invalide' }, { status: 400 })
   }
 
   // Récupérer le nom du client pour le préfixe WhatsApp
@@ -24,13 +28,24 @@ export async function POST(request: NextRequest) {
     .eq('id', user.id)
     .single()
 
+  if (profile?.role !== 'admin') {
+    const { data: recipient } = await createServiceClient()
+      .from('users')
+      .select('role')
+      .eq('id', receiverId)
+      .maybeSingle()
+    if (recipient?.role !== 'admin') {
+      return NextResponse.json({ error: 'Destinataire invalide' }, { status: 403 })
+    }
+  }
+
   // Sauvegarder dans Supabase
   const { data: message, error } = await supabase
     .from('messages')
     .insert({
       sender_id: user.id,
       receiver_id: receiverId,
-      content: content.trim(),
+      content: messageContent,
     })
     .select()
     .single()
@@ -45,14 +60,14 @@ export async function POST(request: NextRequest) {
     await notifyAdmins({
       type: 'message',
       title: `Nouveau message de ${who}`,
-      body: content.trim(),
+      body: messageContent,
       link: '/admin/clients',
     })
   }
 
   // Construire le lien wa.me avec préfixe identifiant le client
   const clientName = profile?.name ?? 'Un client'
-  const waText = `[Smart Way - ${clientName}]\n${content.trim()}`
+  const waText = `[Smart Way - ${clientName}]\n${messageContent}`
   const waUrl = `https://wa.me/${COACH_WHATSAPP}?text=${encodeURIComponent(waText)}`
 
   return NextResponse.json({ message, waUrl })

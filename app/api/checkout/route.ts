@@ -24,7 +24,12 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { productIds } = await req.json()  // tableau d'IDs à acheter
-  if (!productIds?.length) {
+  if (
+    !Array.isArray(productIds) ||
+    productIds.length < 1 ||
+    productIds.length > 20 ||
+    !productIds.every(id => typeof id === 'string' && id.length > 0)
+  ) {
     return NextResponse.json({ error: 'Panier vide.' }, { status: 400 })
   }
 
@@ -74,14 +79,17 @@ export async function POST(req: Request) {
     }
   })
 
-  const origin = req.headers.get('origin') ?? process.env.NEXT_PUBLIC_SITE_URL
+  const origin = process.env.NEXT_PUBLIC_SITE_URL
+  if (!origin) {
+    return NextResponse.json({ error: 'Missing NEXT_PUBLIC_SITE_URL' }, { status: 500 })
+  }
 
   // ── Créer la session Stripe ───────────────────────────────
   const session = await stripe.checkout.sessions.create({
     mode:                 'payment',
     line_items:           lineItems,
     success_url:          `${origin}/boutique/confirmation?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url:           `${origin}/boutique/panier`,
+    cancel_url:           `${origin}/boutique`,
     customer_email:       user.email,
     metadata: {
       user_id:     user.id,

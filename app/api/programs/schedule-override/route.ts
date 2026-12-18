@@ -20,6 +20,9 @@ export async function POST(req: Request) {
   if (!programId || !clientId || !originalDayId || !newDate) {
     return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
   }
+  if (typeof newDate !== 'string' || Number.isNaN(Date.parse(newDate))) {
+    return NextResponse.json({ error: 'Invalid date' }, { status: 400 })
+  }
 
   // Vérifier que le client est bien le demandeur
   const { data: client } = await supabase
@@ -43,6 +46,26 @@ export async function POST(req: Request) {
 
   if (!ownProgram) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  const { data: originalDay } = await supabase
+    .from('program_days')
+    .select('id, program_id, week_id')
+    .eq('id', originalDayId)
+    .maybeSingle()
+
+  let dayBelongsToProgram = originalDay?.program_id === programId
+  if (originalDay?.week_id) {
+    const { data: originalWeek } = await supabase
+      .from('program_weeks')
+      .select('id')
+      .eq('id', originalDay.week_id)
+      .eq('program_id', programId)
+      .maybeSingle()
+    dayBelongsToProgram ||= !!originalWeek
+  }
+  if (!dayBelongsToProgram) {
+    return NextResponse.json({ error: 'Invalid originalDayId' }, { status: 400 })
   }
 
   // Upsert de l'override (un seul override par originalDayId)
