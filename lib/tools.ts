@@ -5,6 +5,7 @@ export interface Tool {
   icon: string
   href: string
   clientOnly: boolean
+  authRequired?: boolean
   comingSoon?: boolean
 }
 
@@ -16,5 +17,6 @@ export const TOOLS: Tool[] = [
     icon: '⏱',
     href: '/outils/timer',
     clientOnly: false,
+    authRequired: true,
   },
 ]

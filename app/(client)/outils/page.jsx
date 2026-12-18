@@ -52,7 +52,8 @@ export default async function OutilsPage() {
       {/* Grille */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-6">
         {TOOLS.map((tool) => {
-          const locked = tool.clientOnly && !isClient
+          const authLocked = tool.authRequired && !user
+          const locked = authLocked || (tool.clientOnly && !isClient)
           const soon = tool.comingSoon
           const disabled = locked || soon
 
@@ -70,7 +71,7 @@ export default async function OutilsPage() {
 
                 {locked && !soon && (
                   <span className="absolute top-2 right-2 glass-pill text-xs px-2.5 py-0.5 text-amber-400 border-amber-500/25">
-                    🔒 Clients uniquement
+                    🔒 {authLocked ? 'Connexion requise' : 'Clients uniquement'}
                   </span>
                 )}
 
@@ -88,6 +89,13 @@ export default async function OutilsPage() {
 
                 {soon ? (
                   <span className="text-xs text-dim">En développement</span>
+                ) : authLocked ? (
+                  <Link
+                    href={`/login?redirect=${encodeURIComponent(tool.href)}`}
+                    className="text-xs text-accent hover:underline"
+                  >
+                    Se connecter →
+                  </Link>
                 ) : locked ? (
                   <span className="text-xs text-amber-400/70">
                     Réservé aux clients avec suivi perso
