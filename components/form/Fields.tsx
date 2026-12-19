@@ -1,7 +1,16 @@
+'use client'
+
+import { useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
+
 export function Field(props: React.InputHTMLAttributes<HTMLInputElement>) {
-    return (
+    const [showPassword, setShowPassword] = useState(false)
+    const isPassword = props.type === 'password'
+
+    const input = (
       <input
       {...props}
+        type={isPassword ? (showPassword ? 'text' : 'password') : props.type}
         className="
           w-full
           rounded-2xl
@@ -24,6 +33,23 @@ export function Field(props: React.InputHTMLAttributes<HTMLInputElement>) {
           focus:shadow-[0_0_0_1px_rgba(123,175,110,0.25)]
         "
       />
+    )
+
+    if (!isPassword) return input
+
+    return (
+      <div className="relative w-full">
+        {input}
+        <button
+          type="button"
+          onClick={() => setShowPassword(value => !value)}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-cream transition-colors"
+          aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+          title={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+        >
+          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+      </div>
     )
   }
   

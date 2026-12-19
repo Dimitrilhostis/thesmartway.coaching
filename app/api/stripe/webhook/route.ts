@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { MAIL_FROM } from '@/lib/mail'
 import { notifyAdmins } from '@/lib/adminNotify'
 import { esc } from '@/lib/html'
 
@@ -118,7 +119,7 @@ export async function POST(req: Request) {
       if (resendApiKey) {
         const resend = new Resend(resendApiKey)
         const { error: emailError } = await resend.emails.send({
-          from: 'The Smart Way <no-reply@thesmartway.fr>',
+          from: MAIL_FROM,
           to: customerEmail,
           subject: `Votre achat est confirmé — The Smart Way`,
           html: `

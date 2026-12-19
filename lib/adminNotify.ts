@@ -1,6 +1,6 @@
 import { createServiceClient } from '@/lib/supabase/server'
 
-export type AdminNotifType = 'candidature' | 'schedule_override' | 'message' | 'purchase' | 'news'
+export type AdminNotifType = 'candidature' | 'schedule_override' | 'message' | 'purchase' | 'news' | 'questionnaire'
 
 // Crée une notification visible par tous les admins.
 // Ne lève jamais : une notif ratée ne doit pas casser l'action principale.

@@ -1,0 +1,1235 @@
+diff --git a/.env.local.example b/.env.local.example
+index 908c7d2..1debeb7 100644
+--- a/.env.local.example
++++ b/.env.local.example
+@@ -6,3 +6,4 @@ STRIPE_WEBHOOK_SECRET=
+ NEXT_PUBLIC_SITE_URL=
+ RESEND_API_KEY=
+ MAIL_FROM=
++COACH_EMAIL=
+diff --git a/app/(admin)/admin/clients/page.tsx b/app/(admin)/admin/clients/page.tsx
+index 72b59b2..2785a1f 100644
+--- a/app/(admin)/admin/clients/page.tsx
++++ b/app/(admin)/admin/clients/page.tsx
+@@ -17,10 +17,11 @@ export default async function ClientsPage({
+   const activeId = searchParams.id ?? clients?.[0]?.id
+   const selected = clients?.find((c: any) => c.id === activeId) ?? clients?.[0]
+ 
+-  const [{ data: program }, { data: note }, { data: files }] = await Promise.all([
++  const [{ data: program }, { data: note }, { data: files }, { data: questionnaires }] = await Promise.all([
+     supabase.from('programs').select('*').eq('client_id', activeId ?? '').order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+     supabase.from('coach_notes').select('*').eq('client_id', activeId ?? '').maybeSingle(),
+     supabase.from('client_files').select('*').eq('client_id', activeId ?? '').order('created_at', { ascending: false }),
++    supabase.from('questionnaires').select('*').eq('client_id', activeId ?? '').order('created_at', { ascending: false }),
+   ])
+ 
+   return (
+@@ -31,6 +32,7 @@ export default async function ClientsPage({
+       program={program ?? null}
+       note={note ?? null}
+       files={files ?? []}
++      questionnaires={questionnaires ?? []}
+       currentUserId={user!.id}
+     />
+   )
+diff --git a/app/api/contact/route.ts b/app/api/contact/route.ts
+index 182689b..25e8ac3 100644
+--- a/app/api/contact/route.ts
++++ b/app/api/contact/route.ts
+@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
+ import { Resend } from 'resend'
+ import { notifyAdmins } from '@/lib/adminNotify'
+ import { esc } from '@/lib/html'
++import { COACH_EMAIL } from '@/lib/coach'
+ import { clientIp, rateLimit } from '@/lib/rateLimit'
+ 
+-const CONTACT_TO_EMAIL = 'thesmartway.coaching@gmail.com'
++const CONTACT_TO_EMAIL = COACH_EMAIL
+ const CONTACT_FROM_EMAIL = 'The Smart Way <onboarding@resend.dev>'
+ 
+ export async function POST(request: NextRequest) {
+diff --git a/app/api/questionnaire/[token]/route.ts b/app/api/questionnaire/[token]/route.ts
+new file mode 100644
+index 0000000..9995fec
+--- /dev/null
++++ b/app/api/questionnaire/[token]/route.ts
+@@ -0,0 +1,90 @@
++import { NextResponse } from 'next/server'
++import { createServiceClient } from '@/lib/supabase/server'
++import { clientIp, rateLimit } from '@/lib/rateLimit'
++import { sendMail } from '@/lib/mail'
++import { notifyAdmins } from '@/lib/adminNotify'
++import { COACH_EMAIL } from '@/lib/coach'
++import { sanitizeAnswers, validateAnswers } from '@/lib/questionnaire'
++import { questionnaireCoachHtml } from '@/lib/questionnaireMail'
++
++type Ctx = { params: { token: string } }
++
++// PATCH { answers } → sauvegarde du brouillon (étape par étape)
++export async function PATCH(request: Request, { params }: Ctx) {
++  if (!rateLimit(`questionnaire:save:${clientIp(request)}`, 60, 10 * 60_000)) {
++    return NextResponse.json({ error: 'Trop de tentatives.' }, { status: 429 })
++  }
++  const body = await request.json().catch(() => null)
++  const answers = sanitizeAnswers(body?.answers)
++
++  const { data, error } = await createServiceClient()
++    .from('questionnaires')
++    .update({ answers })
++    .eq('token', params.token)
++    .eq('status', 'sent')
++    .gt('expires_at', new Date().toISOString())
++    .select('id')
++    .maybeSingle()
++
++  if (error || !data) return NextResponse.json({ error: 'Lien invalide ou expiré.' }, { status: 400 })
++  return NextResponse.json({ success: true })
++}
++
++// POST { answers, consent } → envoi final : enregistre, prévient le coach
++export async function POST(request: Request, { params }: Ctx) {
++  if (!rateLimit(`questionnaire:submit:${clientIp(request)}`, 10, 10 * 60_000)) {
++    return NextResponse.json({ error: 'Trop de tentatives. Réessaie dans quelques minutes.' }, { status: 429 })
++  }
++
++  const body = await request.json().catch(() => null)
++  if (!body) return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 })
++  if (body.consent !== true) {
++    return NextResponse.json({ error: 'Ton consentement est nécessaire pour envoyer le questionnaire.' }, { status: 400 })
++  }
++
++  const answers = sanitizeAnswers(body.answers)
++  const problem = validateAnswers(answers)
++  if (problem) return NextResponse.json({ error: problem }, { status: 400 })
++
++  const supabase = createServiceClient()
++  const now = new Date().toISOString()
++
++  // Réservation atomique : un questionnaire ne peut être envoyé qu'une fois
++  const { data: row, error } = await supabase
++    .from('questionnaires')
++    .update({ status: 'submitted', answers, submitted_at: now, consent_at: now })
++    .eq('token', params.token)
++    .eq('status', 'sent')
++    .gt('expires_at', now)
++    .select('client_id')
++    .maybeSingle()
++
++  if (error || !row) {
++    return NextResponse.json({ error: 'Lien invalide, expiré ou déjà utilisé.' }, { status: 400 })
++  }
++
++  const { data: client } = await supabase
++    .from('clients')
++    .select('id, user:users!user_id(name, last_name, email)')
++    .eq('id', row.client_id)
++    .maybeSingle()
++  const u: any = Array.isArray(client?.user) ? client?.user[0] : client?.user
++  const name = [u?.name, u?.last_name].filter(Boolean).join(' ') || 'Client'
++  const adminUrl = `${process.env.NEXT_PUBLIC_SITE_URL}/admin/clients?id=${row.client_id}`
++
++  await notifyAdmins({
++    type: 'questionnaire',
++    title: `Questionnaire rempli : ${name}`,
++    link: `/admin/clients?id=${row.client_id}`,
++  })
++
++  const mail = await sendMail({
++    to: COACH_EMAIL,
++    subject: `📋 Questionnaire rempli : ${name}`,
++    html: questionnaireCoachHtml({ name, email: u?.email ?? '', answers, adminUrl }),
++    replyTo: u?.email || undefined,
++  })
++
++  // Les réponses sont déjà enregistrées : un échec de mail ne doit pas bloquer le client.
++  return NextResponse.json({ success: true, mailOk: mail.ok })
++}
+diff --git a/app/api/questionnaire/send/route.ts b/app/api/questionnaire/send/route.ts
+new file mode 100644
+index 0000000..23d7d98
+--- /dev/null
++++ b/app/api/questionnaire/send/route.ts
+@@ -0,0 +1,68 @@
++import { randomBytes } from 'crypto'
++import { NextRequest, NextResponse } from 'next/server'
++import { createClient, createServiceClient } from '@/lib/supabase/server'
++import { sendMail } from '@/lib/mail'
++import { QUESTIONNAIRE_VALID_DAYS } from '@/lib/questionnaire'
++import { questionnaireInviteHtml } from '@/lib/questionnaireMail'
++
++// POST { clientId } (admin) → crée (ou réutilise) un questionnaire et l'envoie par mail au client.
++export async function POST(request: NextRequest) {
++  const supabase = await createClient()
++  const { data: { user } } = await supabase.auth.getUser()
++  if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
++
++  const { data: profile } = await supabase.from('users').select('role').eq('id', user.id).single()
++  if (profile?.role !== 'admin') return NextResponse.json({ error: 'Non autorisé' }, { status: 403 })
++
++  const body = await request.json().catch(() => null)
++  const clientId = String(body?.clientId ?? '')
++  if (!clientId) return NextResponse.json({ error: 'Client requis' }, { status: 400 })
++
++  const admin = createServiceClient()
++  const { data: client } = await admin
++    .from('clients')
++    .select('id, user:users!user_id(name, email)')
++    .eq('id', clientId)
++    .maybeSingle()
++
++  const u: any = Array.isArray(client?.user) ? client?.user[0] : client?.user
++  if (!client || !u?.email) return NextResponse.json({ error: 'Client introuvable' }, { status: 404 })
++
++  // Un questionnaire encore valide existe → on le réutilise (on renvoie juste le mail)
++  const { data: existing } = await admin
++    .from('questionnaires')
++    .select('id, token')
++    .eq('client_id', clientId)
++    .eq('status', 'sent')
++    .gt('expires_at', new Date().toISOString())
++    .order('created_at', { ascending: false })
++    .limit(1)
++    .maybeSingle()
++
++  let token = existing?.token as string | undefined
++  const reused = !!existing
++
++  if (existing) {
++    await admin.from('questionnaires').update({ sent_at: new Date().toISOString() }).eq('id', existing.id)
++  } else {
++    token = randomBytes(32).toString('base64url')
++    const expires = new Date(Date.now() + QUESTIONNAIRE_VALID_DAYS * 86_400_000).toISOString()
++    const { error } = await admin
++      .from('questionnaires')
++      .insert({ client_id: clientId, token, expires_at: expires })
++    if (error) {
++      console.error('[questionnaire/send] insert:', error.message)
++      return NextResponse.json({ error: 'Création du questionnaire impossible' }, { status: 500 })
++    }
++  }
++
++  const url = `${process.env.NEXT_PUBLIC_SITE_URL}/questionnaire/${token}`
++  const mail = await sendMail({
++    to: u.email,
++    subject: `${u.name || 'Ta candidature'}, une dernière étape avant de commencer`,
++    html: questionnaireInviteHtml(u.name || '', url, QUESTIONNAIRE_VALID_DAYS),
++  })
++
++  // Si le mail échoue, on renvoie quand même le lien : le coach peut le copier.
++  return NextResponse.json({ url, reused, mailOk: mail.ok })
++}
+diff --git a/app/api/register/route.ts b/app/api/register/route.ts
+index 80694ea..36ce08a 100644
+--- a/app/api/register/route.ts
++++ b/app/api/register/route.ts
+@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
+ import { createServiceClient } from '@/lib/supabase/server'
+ import { clientIp, rateLimit } from '@/lib/rateLimit'
+ import { sendMail } from '@/lib/mail'
++import { COACH_EMAIL } from '@/lib/coach'
+ import { notifyAdmins } from '@/lib/adminNotify'
+ import { clientMailHtml, coachMailHtml, LEVEL_LABELS } from '@/lib/candidatureMail'
+ 
+-const COACH_EMAIL = 'thesmartway.coaching@gmail.com'
+ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+ 
+ const str = (v: unknown, max = 500) => String(v ?? '').trim().slice(0, max)
+diff --git a/app/api/stripe/webhook/route.ts b/app/api/stripe/webhook/route.ts
+index 457759b..604dc87 100644
+--- a/app/api/stripe/webhook/route.ts
++++ b/app/api/stripe/webhook/route.ts
+@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server'
+ import Stripe from 'stripe'
+ import { createClient } from '@supabase/supabase-js'
+ import { Resend } from 'resend'
++import { MAIL_FROM } from '@/lib/mail'
+ import { notifyAdmins } from '@/lib/adminNotify'
+ import { esc } from '@/lib/html'
+ 
+@@ -118,7 +119,7 @@ export async function POST(req: Request) {
+       if (resendApiKey) {
+         const resend = new Resend(resendApiKey)
+         const { error: emailError } = await resend.emails.send({
+-          from: 'The Smart Way <no-reply@thesmartway.fr>',
++          from: MAIL_FROM,
+           to: customerEmail,
+           subject: `Votre achat est confirmé — The Smart Way`,
+           html: `
+diff --git a/app/auth/callback/route.ts b/app/auth/callback/route.ts
+index 3a19ff8..3d12780 100644
+--- a/app/auth/callback/route.ts
++++ b/app/auth/callback/route.ts
+@@ -42,28 +42,44 @@ export async function GET(request: NextRequest) {
+   const { data: { user } } = await supabase.auth.getUser()
+   if (!user) return fail('session')
+ 
+-  // Profil public.users : lu (et créé s'il manque) avec le service role
++  // Profil public.users : lu avec le service role
+   const admin = createServiceClient()
+   const { data: profile } = await admin
+     .from('users').select('role').eq('id', user.id).maybeSingle()
+ 
+-  let role = profile?.role
++  const role = profile?.role
++
++  // Aucun profil : Google vient de créer un compte pour un email inconnu.
++  // On ne laisse personne entrer sans candidature → on supprime ce compte
++  // « fantôme » et on envoie la personne remplir le formulaire de base.
+   if (!profile) {
+     const meta = (user.user_metadata ?? {}) as Record<string, string | undefined>
++    const email = (user.email ?? '').trim().toLowerCase()
++    const googleOnly =
++      (user.identities?.length ?? 0) > 0 && user.identities!.every(i => i.provider === 'google')
++
++    // Même email déjà inscrit sous un autre identifiant (liaison non faite par Supabase)
++    const pattern = email.replace(/[\\%_]/g, m => `\\${m}`)
++    const { data: sameEmail } = await admin
++      .from('users').select('id').ilike('email', pattern).neq('id', user.id).limit(1)
++
++    if (googleOnly) {
++      const { error: delError } = await admin.auth.admin.deleteUser(user.id)
++      if (delError) console.error('[auth/callback] suppression compte Google:', delError.message)
++    }
++
++    if (sameEmail?.length) return fail('link')
++    if (!googleOnly) return fail('noprofile')
++
+     const fullName = (meta.full_name ?? meta.name ?? '').trim()
+     const [first, ...rest] = fullName.split(' ')
+-    const { error: insertError } = await admin.from('users').upsert(
+-      {
+-        id: user.id,
+-        email: user.email,
+-        name: meta.given_name ?? (first || null),
+-        last_name: meta.family_name ?? (rest.join(' ') || null),
+-        role: 'client',
+-      },
+-      { onConflict: 'id', ignoreDuplicates: true }
+-    )
+-    if (insertError) console.error('[auth/callback] création profil:', insertError.message)
+-    role = 'client'
++    const qs = new URLSearchParams({
++      google: '1',
++      email,
++      prenom: meta.given_name ?? first ?? '',
++      nom: meta.family_name ?? rest.join(' '),
++    })
++    return NextResponse.redirect(`${origin}/rejoindre?${qs.toString()}`)
+   }
+ 
+   const dest = role === 'admin' ? '/admin/dashboard' : next
+diff --git a/app/login/page.tsx b/app/login/page.tsx
+index 06037b8..1885207 100644
+--- a/app/login/page.tsx
++++ b/app/login/page.tsx
+@@ -32,7 +32,13 @@ function LoginContent() {
+   const [email, setEmail] = useState(emailParam)
+   const [password, setPassword] = useState('')
+   const [error, setError] = useState(
+-    errorParam ? 'La connexion a échoué. Réessaie, ou utilise ton email et ton mot de passe.' : ''
++    errorParam === 'link'
++      ? 'Un compte existe déjà avec cet email. Connecte-toi avec ton email et ton mot de passe.'
++      : errorParam === 'noprofile'
++        ? "Ton compte n'est pas finalisé. Contacte le coach."
++        : errorParam
++          ? 'La connexion a échoué. Réessaie, ou utilise ton email et ton mot de passe.'
++          : ''
+   )
+   const [info] = useState(existsParam ? 'Un compte existe déjà avec cet email. Connecte-toi pour continuer.' : '')
+   const [loading, setLoading] = useState(false)
+diff --git a/app/questionnaire/[token]/page.tsx b/app/questionnaire/[token]/page.tsx
+new file mode 100644
+index 0000000..0a10281
+--- /dev/null
++++ b/app/questionnaire/[token]/page.tsx
+@@ -0,0 +1,67 @@
++import type { Metadata } from 'next'
++import { createServiceClient } from '@/lib/supabase/server'
++import QuestionnaireForm from '@/components/questionnaire/QuestionnaireForm'
++import { sanitizeAnswers } from '@/lib/questionnaire'
++
++export const dynamic = 'force-dynamic'
++export const metadata: Metadata = {
++  title: 'Questionnaire — The Smart Way',
++  robots: { index: false, follow: false },
++}
++
++function Shell({ children }: { children: React.ReactNode }) {
++  return (
++    <main className="relative min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[#07140f] text-cream">
++      <div className="w-full max-w-xl">
++        <div className="text-center mb-8">
++          <h1 className="font-display text-4xl tracking-widest text-cream text-glow">
++            THE <span className="text-accent">SMART</span> WAY
++          </h1>
++        </div>
++        {children}
++      </div>
++    </main>
++  )
++}
++
++function Message({ title, text }: { title: string; text: string }) {
++  return (
++    <Shell>
++      <div className="glass shadow-glass p-7 text-center flex flex-col gap-3">
++        <h2 className="font-display text-2xl tracking-wide text-cream">{title}</h2>
++        <p className="text-sm text-muted leading-relaxed">{text}</p>
++      </div>
++    </Shell>
++  )
++}
++
++export default async function QuestionnairePage({ params }: { params: { token: string } }) {
++  const { data: q } = await createServiceClient()
++    .from('questionnaires')
++    .select('status, answers, expires_at, client:clients!client_id(user:users!user_id(name))')
++    .eq('token', params.token)
++    .maybeSingle()
++
++  if (!q) {
++    return <Message title="LIEN INVALIDE" text="Ce lien n’existe pas. Vérifie que tu l’as copié en entier, ou contacte ton coach." />
++  }
++  if (q.status === 'submitted') {
++    return <Message title="DÉJÀ ENVOYÉ ✓" text="Tes réponses ont bien été transmises à ton coach. Il te recontacte très vite." />
++  }
++  if (new Date(q.expires_at) <= new Date()) {
++    return <Message title="LIEN EXPIRÉ" text="Ce lien n’est plus valable. Demande à ton coach de t’en renvoyer un nouveau." />
++  }
++
++  const client: any = Array.isArray(q.client) ? q.client[0] : q.client
++  const user: any = Array.isArray(client?.user) ? client.user[0] : client?.user
++
++  return (
++    <Shell>
++      <QuestionnaireForm
++        token={params.token}
++        firstName={user?.name ?? ''}
++        initialAnswers={sanitizeAnswers(q.answers)}
++      />
++    </Shell>
++  )
++}
+diff --git a/app/rejoindre/page.tsx b/app/rejoindre/page.tsx
+index 62a0237..86be167 100644
+--- a/app/rejoindre/page.tsx
++++ b/app/rejoindre/page.tsx
+@@ -2,6 +2,7 @@
+ 
+ import Steps from '@/components/form/Steps'
+ import Link from 'next/link'
++import { Suspense } from 'react'
+ 
+ export default function RejoindrePage() {
+   return (
+@@ -46,7 +47,9 @@ export default function RejoindrePage() {
+             shadow-[0_20px_80px_rgba(0,0,0,0.4)]
+             p-5 md:p-7
+           ">
+-            <Steps />
++            <Suspense>
++              <Steps />
++            </Suspense>
+           </div>
+         </div>
+ 
+diff --git a/components/admin/AdminNotificationsList.tsx b/components/admin/AdminNotificationsList.tsx
+index 4c2e330..f16bb2a 100644
+--- a/components/admin/AdminNotificationsList.tsx
++++ b/components/admin/AdminNotificationsList.tsx
+@@ -2,7 +2,7 @@
+ 
+ import { useState } from 'react'
+ import { useRouter } from 'next/navigation'
+-import { CalendarClock, MessageCircleMore, Newspaper, ShoppingBag, UserPlus, Bell } from 'lucide-react'
++import { CalendarClock, MessageCircleMore, Newspaper, ShoppingBag, UserPlus, Bell, ClipboardCheck } from 'lucide-react'
+ import { createClient } from '@/lib/supabase/client'
+ import type { AdminNotification } from '@/lib/types'
+ 
+@@ -12,6 +12,7 @@ const ICONS = {
+   message:           MessageCircleMore,
+   purchase:          ShoppingBag,
+   news:              Newspaper,
++  questionnaire:     ClipboardCheck,
+ } as const
+ 
+ function timeAgo(iso: string): string {
+diff --git a/components/admin/ClientDetail.tsx b/components/admin/ClientDetail.tsx
+index 1aa6bde..f452188 100644
+--- a/components/admin/ClientDetail.tsx
++++ b/components/admin/ClientDetail.tsx
+@@ -5,19 +5,22 @@ import {
+   ClipboardList,
+   FolderOpen,
+   StickyNote,
++  ClipboardCheck,
+   Plus,
+   Pencil,
+ } from 'lucide-react'
+ import ProgramEditor from './ProgramEditor'
+ import ClientInfoCard from './ClientInfoCard'
+ import ClientFilesPanel from './ClientFilesPanel'
++import ClientQuestionnairePanel, { type QuestionnaireRow } from './ClientQuestionnairePanel'
+ import type { Program, CoachNote } from '@/lib/types'
+ import type { ClientFile } from '@/lib/clientFiles'
+ 
+-type Tab = 'programme' | 'echanges' | 'notes'
++type Tab = 'programme' | 'questionnaire' | 'echanges' | 'notes'
+ 
+ const TABS = [
+   { id: 'programme', label: 'Programme', icon: ClipboardList },
++  { id: 'questionnaire', label: 'Questionnaire', icon: ClipboardCheck },
+   { id: 'echanges',  label: 'Échanges',  icon: FolderOpen    },
+   { id: 'notes',     label: 'Notes',     icon: StickyNote    },
+ ] as const
+@@ -27,6 +30,7 @@ interface Props {
+   program: Program | null
+   note: CoachNote | null
+   files: ClientFile[]
++  questionnaires: QuestionnaireRow[]
+   currentUserId: string
+ }
+ 
+@@ -35,6 +39,7 @@ export default function ClientDetail({
+   program: initialProgram,
+   note,
+   files,
++  questionnaires,
+   currentUserId,
+ }: Props) {
+   const [tab, setTab]         = useState<Tab>('programme')
+@@ -209,6 +214,14 @@ export default function ClientDetail({
+       <div className="flex-1 overflow-y-auto p-4 md:p-6">
+         {tab === 'programme' && <ProgrammeTab />}
+ 
++        {tab === 'questionnaire' && (
++          <ClientQuestionnairePanel
++            clientId={clientId}
++            clientName={clientName}
++            initial={questionnaires}
++          />
++        )}
++
+         {tab === 'echanges' && (
+           <ClientFilesPanel
+             clientId={clientId}
+diff --git a/components/admin/ClientQuestionnairePanel.tsx b/components/admin/ClientQuestionnairePanel.tsx
+new file mode 100644
+index 0000000..85fdc4a
+--- /dev/null
++++ b/components/admin/ClientQuestionnairePanel.tsx
+@@ -0,0 +1,109 @@
++'use client'
++
++import { useState } from 'react'
++import { Send, Copy, Check } from 'lucide-react'
++import { SECTIONS, formatAnswer, type Answers } from '@/lib/questionnaire'
++
++export interface QuestionnaireRow {
++  id: string
++  token: string
++  status: 'sent' | 'submitted'
++  answers: Answers
++  sent_at: string
++  expires_at: string
++  submitted_at: string | null
++}
++
++const fmt = (iso: string) =>
++  new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
++
++export default function ClientQuestionnairePanel({
++  clientId, clientName, initial,
++}: { clientId: string; clientName: string; initial: QuestionnaireRow[] }) {
++  const [rows, setRows] = useState(initial)
++  const [loading, setLoading] = useState(false)
++  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
++  const [copied, setCopied] = useState(false)
++
++  const pending = rows.find(r => r.status === 'sent' && new Date(r.expires_at) > new Date())
++  const submitted = rows.filter(r => r.status === 'submitted')
++  const siteUrl = typeof window !== 'undefined' ? window.location.origin : ''
++
++  async function send() {
++    setLoading(true); setMsg(null)
++    const res = await fetch('/api/questionnaire/send', {
++      method: 'POST',
++      headers: { 'Content-Type': 'application/json' },
++      body: JSON.stringify({ clientId }),
++    })
++    const data = await res.json().catch(() => ({}))
++    setLoading(false)
++    if (!res.ok) { setMsg({ ok: false, text: data.error ?? 'Erreur' }); return }
++    setMsg(data.mailOk
++      ? { ok: true, text: data.reused ? 'Mail renvoyé au client.' : 'Questionnaire envoyé par mail.' }
++      : { ok: false, text: "Le mail n'a pas pu partir. Copie le lien et envoie-le toi-même." })
++    // Recharge la liste (la page serveur relit la table)
++    if (!pending) window.location.reload()
++  }
++
++  async function copy() {
++    if (!pending) return
++    await navigator.clipboard.writeText(`${siteUrl}/questionnaire/${pending.token}`)
++    setCopied(true)
++    setTimeout(() => setCopied(false), 1500)
++  }
++
++  return (
++    <div className="flex flex-col gap-4">
++      <h2 className="font-display text-2xl tracking-wide text-cream">QUESTIONNAIRE</h2>
++
++      <div className="glass shadow-glass-sm p-4 flex flex-col gap-3">
++        {pending ? (
++          <p className="text-sm text-muted">
++            En attente de réponse · envoyé le {fmt(pending.sent_at)} · valable jusqu'au {fmt(pending.expires_at)}
++          </p>
++        ) : (
++          <p className="text-sm text-muted">
++            {submitted.length ? 'Tu peux en envoyer un nouveau.' : `Envoie le questionnaire à ${clientName.split(' ')[0]} pour mieux le connaître.`}
++          </p>
++        )}
++        <div className="flex gap-2 flex-wrap">
++          <button
++            onClick={send}
++            disabled={loading}
++            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent/15 text-cream border border-border hover:bg-accent/25 transition text-sm disabled:opacity-50"
++          >
++            <Send size={14} />
++            {loading ? 'Envoi…' : pending ? 'Renvoyer le mail' : 'Envoyer le questionnaire'}
++          </button>
++          {pending && (
++            <button onClick={copy} className="flex items-center gap-2 glass-pill px-4 py-2 text-sm text-muted hover:text-cream transition">
++              {copied ? <Check size={14} /> : <Copy size={14} />}
++              {copied ? 'Copié' : 'Copier le lien'}
++            </button>
++          )}
++        </div>
++        {msg && <p className={`text-xs ${msg.ok ? 'text-accent' : 'text-danger'}`}>{msg.text}</p>}
++      </div>
++
++      {submitted.map(r => (
++        <div key={r.id} className="glass shadow-glass-sm p-4 flex flex-col gap-4">
++          <p className="text-xs text-accent uppercase tracking-wider">
++            Rempli le {r.submitted_at ? fmt(r.submitted_at) : '—'}
++          </p>
++          {SECTIONS.map(section => (
++            <div key={section.id} className="flex flex-col gap-2">
++              <h3 className="text-xs text-dim uppercase tracking-widest">{section.title}</h3>
++              {section.questions.map(q => (
++                <div key={q.id}>
++                  <p className="text-xs text-muted">{q.label}</p>
++                  <p className="text-sm text-cream whitespace-pre-wrap">{formatAnswer(q, r.answers?.[q.id])}</p>
++                </div>
++              ))}
++            </div>
++          ))}
++        </div>
++      ))}
++    </div>
++  )
++}
+diff --git a/components/admin/ClientsView.tsx b/components/admin/ClientsView.tsx
+index 8d7f02c..235398b 100644
+--- a/components/admin/ClientsView.tsx
++++ b/components/admin/ClientsView.tsx
+@@ -13,6 +13,7 @@ interface Props {
+   program: Program | null
+   note: CoachNote | null
+   files: ClientFile[]
++  questionnaires: any[]
+   currentUserId: string
+ }
+ 
+@@ -23,6 +24,7 @@ export default function ClientsView({
+   program,
+   note,
+   files,
++  questionnaires,
+   currentUserId,
+ }: Props) {
+   const router = useRouter()
+@@ -85,6 +87,7 @@ export default function ClientsView({
+       program={program}
+       note={note}
+       files={files}
++      questionnaires={questionnaires}
+       currentUserId={currentUserId}
+     />
+   ) : null
+diff --git a/components/form/Steps.tsx b/components/form/Steps.tsx
+index 1b07ca8..05ec3fe 100644
+--- a/components/form/Steps.tsx
++++ b/components/form/Steps.tsx
+@@ -1,7 +1,7 @@
+ 'use client'
+ 
+ import { useState } from 'react'
+-import { useRouter } from 'next/navigation'
++import { useRouter, useSearchParams } from 'next/navigation'
+ import { Field, TextArea, Title, Text, Option } from './Fields'
+ import Link from 'next/link'
+ import { FormData, INITIAL, STEPS, GOALS, GOAL_LABELS, LEVEL_LABELS } from './types'
+@@ -66,8 +66,14 @@ const EXTENDED_INITIAL: ExtendedFormData = {
+ 
+ export default function Steps() {
+   const router = useRouter()
++  const params = useSearchParams()
++  // Arrivée depuis « Continuer avec Google » avec un email encore inconnu :
++  // l'email est déjà vérifié par Google, on saute l'écran d'entrée.
++  const googleEmail = (params.get('email') ?? '').trim().toLowerCase()
++  const fromGoogle = params.get('google') === '1' && EMAIL_RE.test(googleEmail) && googleEmail.length <= 254
++
+   // Écran d'entrée : on demande l'email avant tout (compte existant → connexion)
+-  const [gate, setGate] = useState<'email' | 'form'>('email')
++  const [gate, setGate] = useState<'email' | 'form'>(fromGoogle ? 'form' : 'email')
+   const [gateLoading, setGateLoading] = useState(false)
+   const [gateError, setGateError] = useState('')
+   const [mailOk, setMailOk] = useState(true)
+@@ -77,7 +83,16 @@ export default function Steps() {
+   const [loading, setLoading] = useState(false)
+   const [submitted, setSubmitted] = useState(false)
+   const [error, setError] = useState('')
+-  const [form, setForm] = useState<ExtendedFormData>(EXTENDED_INITIAL)
++  const [form, setForm] = useState<ExtendedFormData>(
++    fromGoogle
++      ? {
++          ...EXTENDED_INITIAL,
++          email: googleEmail,
++          prénom: (params.get('prenom') ?? '').slice(0, 80),
++          nom: (params.get('nom') ?? '').slice(0, 80),
++        }
++      : EXTENDED_INITIAL
++  )
+ 
+   function isStepValid(step: number) {
+     switch (step) {
+@@ -259,6 +274,11 @@ export default function Steps() {
+ 
+           {step === 0 && (
+             <>
++              {fromGoogle && (
++                <p className="text-sm text-accent border border-accent/20 rounded-xl px-4 py-2.5">
++                  Ton compte Google n'est pas encore lié à un dossier. Remplis ce formulaire pour candidater : on utilisera {googleEmail}.
++                </p>
++              )}
+               <Title>Formulaire - 2 min</Title>
+               <Text>The Smart Way n'est pas juste une agence de coaching basique. Nous suivons une méthode précise, arrangée en fonction des objectifs et des sportifs avec lesquels nous travaillons.</Text>
+               <Text>La santé mentale et physique, la longévité, le développement musculaire et l'évolution personnelle sont maîtres de notre accompagnement.</Text>
+diff --git a/components/questionnaire/QuestionnaireForm.tsx b/components/questionnaire/QuestionnaireForm.tsx
+new file mode 100644
+index 0000000..6be9f28
+--- /dev/null
++++ b/components/questionnaire/QuestionnaireForm.tsx
+@@ -0,0 +1,242 @@
++'use client'
++
++import { useRef, useState } from 'react'
++import { SECTIONS, type Answers, type Question } from '@/lib/questionnaire'
++
++interface Props {
++  token: string
++  firstName: string
++  initialAnswers: Answers
++}
++
++const TOTAL = SECTIONS.length + 1 // intro + sections
++
++export default function QuestionnaireForm({ token, firstName, initialAnswers }: Props) {
++  const [step, setStep] = useState(0)
++  const [answers, setAnswers] = useState<Answers>(initialAnswers)
++  const [consent, setConsent] = useState(false)
++  const [error, setError] = useState('')
++  const [loading, setLoading] = useState(false)
++  const [done, setDone] = useState(false)
++  const top = useRef<HTMLDivElement>(null)
++
++  const section = step > 0 ? SECTIONS[step - 1] : null
++  const isLast = step === SECTIONS.length
++
++  function set(id: string, value: string | number | undefined) {
++    setAnswers(prev => {
++      const next = { ...prev }
++      if (value === undefined || value === '') delete next[id]
++      else next[id] = value
++      return next
++    })
++    setError('')
++  }
++
++  function sectionValid(): boolean {
++    if (!section) return consent
++    return section.questions.every(q => q.optional || answers[q.id] !== undefined)
++  }
++
++  async function saveDraft() {
++    try {
++      await fetch(`/api/questionnaire/${token}`, {
++        method: 'PATCH',
++        headers: { 'Content-Type': 'application/json' },
++        body: JSON.stringify({ answers }),
++      })
++    } catch { /* brouillon non bloquant */ }
++  }
++
++  function go(to: number) {
++    setStep(to)
++    setError('')
++    top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
++  }
++
++  async function next() {
++    if (!sectionValid()) {
++      setError(section ? 'Réponds à toutes les questions obligatoires.' : 'Coche la case pour continuer.')
++      return
++    }
++    if (step > 0) saveDraft()
++    go(step + 1)
++  }
++
++  async function submit() {
++    if (!sectionValid()) { setError('Réponds à toutes les questions obligatoires.'); return }
++    setLoading(true); setError('')
++    try {
++      const res = await fetch(`/api/questionnaire/${token}`, {
++        method: 'POST',
++        headers: { 'Content-Type': 'application/json' },
++        body: JSON.stringify({ answers, consent }),
++      })
++      const data = await res.json().catch(() => ({}))
++      if (!res.ok) { setError(data.error ?? 'Envoi impossible. Réessaie.'); setLoading(false); return }
++      setDone(true)
++    } catch {
++      setError('Problème de connexion. Réessaie.')
++      setLoading(false)
++    }
++  }
++
++  if (done) {
++    return (
++      <div className="glass shadow-glass p-7 text-center flex flex-col gap-3">
++        <h2 className="font-display text-2xl tracking-wide text-cream">MERCI{firstName ? `, ${firstName.toUpperCase()}` : ''} ✓</h2>
++        <p className="text-sm text-muted leading-relaxed">
++          Tes réponses ont bien été transmises à ton coach. Il les analyse et te recontacte personnellement très vite.
++        </p>
++      </div>
++    )
++  }
++
++  return (
++    <div ref={top} className="scroll-mt-6">
++      {/* Progression */}
++      <div className="flex gap-1.5 mb-5">
++        {Array.from({ length: TOTAL }).map((_, i) => (
++          <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= step ? 'bg-accent' : 'bg-white/10'}`} />
++        ))}
++      </div>
++
++      <div className="glass shadow-glass p-6 md:p-7 flex flex-col gap-5" style={{ animation: 'qIn .25s ease' }}>
++        {!section ? (
++          <>
++            <div>
++              <h2 className="font-display text-2xl tracking-wide text-cream mb-2">
++                {firstName ? `SALUT ${firstName.toUpperCase()}` : 'QUESTIONNAIRE'}
++              </h2>
++              <p className="text-sm text-muted leading-relaxed">
++                Ta candidature est retenue. Ce questionnaire prend 5 à 10 minutes et me permet de construire un coaching vraiment adapté à toi.
++                Tes réponses sont enregistrées au fil des étapes : tu peux fermer la page et reprendre plus tard avec le même lien.
++              </p>
++            </div>
++            <label className="flex items-start gap-3 text-sm text-cream cursor-pointer">
++              <input
++                type="checkbox"
++                checked={consent}
++                onChange={e => { setConsent(e.target.checked); setError('') }}
++                className="mt-1 h-4 w-4 accent-[#7baf6e] shrink-0"
++              />
++              <span className="leading-relaxed text-muted">
++                J’accepte que The Smart Way collecte et conserve mes réponses (dont des informations liées à ma santé :
++                poids, sommeil, énergie…) dans le seul but de construire mon coaching. Seul mon coach y a accès,
++                et je peux demander leur suppression à tout moment.
++              </span>
++            </label>
++          </>
++        ) : (
++          <>
++            <div>
++              <p className="text-xs tracking-[0.25em] uppercase text-accent mb-1">
++                Étape {step} / {SECTIONS.length}
++              </p>
++              <h2 className="font-display text-2xl tracking-wide text-cream">{section.title.toUpperCase()}</h2>
++              {section.subtitle && <p className="text-sm text-muted mt-1">{section.subtitle}</p>}
++            </div>
++            {section.questions.map(q => (
++              <QuestionField key={q.id} q={q} value={answers[q.id]} onChange={v => set(q.id, v)} />
++            ))}
++          </>
++        )}
++
++        {error && (
++          <div className="glass-light px-4 py-2.5 text-sm text-danger border border-danger/20 rounded-xl">{error}</div>
++        )}
++
++        <div className="flex gap-3 mt-1">
++          {step > 0 && (
++            <button onClick={() => { saveDraft(); go(step - 1) }} className="btn-ghost py-3.5 px-5 text-sm rounded-xl">
++              ← Retour
++            </button>
++          )}
++          {isLast ? (
++            <button onClick={submit} disabled={loading} className="btn-primary py-3.5 text-sm flex-1">
++              {loading ? 'Envoi…' : 'Envoyer à mon coach ✓'}
++            </button>
++          ) : (
++            <button onClick={next} className="btn-primary py-3.5 text-sm flex-1">
++              {step === 0 ? 'Commencer →' : 'Suivant →'}
++            </button>
++          )}
++        </div>
++      </div>
++
++      <style>{`@keyframes qIn { from { opacity:0; transform: translateY(10px) } to { opacity:1; transform: translateY(0) } }`}</style>
++    </div>
++  )
++}
++
++function QuestionField({
++  q, value, onChange,
++}: { q: Question; value: string | number | undefined; onChange: (v: string | number | undefined) => void }) {
++  return (
++    <div className="flex flex-col gap-1.5">
++      <label className="text-xs text-muted uppercase tracking-widest pl-1">
++        {q.label}{q.optional && <span className="normal-case tracking-normal text-dim"> · facultatif</span>}
++      </label>
++
++      {q.type === 'text' && (
++        <input
++          value={(value as string) ?? ''}
++          onChange={e => onChange(e.target.value)}
++          maxLength={200}
++          placeholder={q.placeholder}
++          style={{ fontSize: '16px' }}
++          className="glass-input px-4 py-3 w-full"
++        />
++      )}
++
++      {q.type === 'long' && (
++        <textarea
++          value={(value as string) ?? ''}
++          onChange={e => onChange(e.target.value)}
++          maxLength={2000}
++          rows={4}
++          placeholder={q.placeholder}
++          style={{ fontSize: '16px' }}
++          className="glass-input px-4 py-3 w-full resize-none"
++        />
++      )}
++
++      {q.type === 'int' && (
++        <div className="relative">
++          <input
++            type="text"
++            inputMode="numeric"
++            pattern="[0-9]*"
++            value={value ?? ''}
++            onChange={e => {
++              const digits = e.target.value.replace(/\D/g, '').slice(0, 4)
++              onChange(digits === '' ? undefined : Number(digits))
++            }}
++            style={{ fontSize: '16px' }}
++            className="glass-input px-4 py-3 w-full pr-14"
++          />
++          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-dim pointer-events-none">{q.unit}</span>
++        </div>
++      )}
++
++      {q.type === 'scale' && (
++        <div className="grid grid-cols-5 gap-2">
++          {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
++            <button
++              key={n}
++              type="button"
++              onClick={() => onChange(n)}
++              className={`py-2.5 rounded-xl text-sm border transition-all ${
++                value === n
++                  ? 'bg-accent text-black border-accent font-semibold'
++                  : 'bg-white/[0.03] text-muted border-border hover:border-accent/40'
++              }`}
++            >
++              {n}
++            </button>
++          ))}
++        </div>
++      )}
++    </div>
++  )
++}
+diff --git a/lib/adminNotify.ts b/lib/adminNotify.ts
+index 1203601..c656bb3 100644
+--- a/lib/adminNotify.ts
++++ b/lib/adminNotify.ts
+@@ -1,6 +1,6 @@
+ import { createServiceClient } from '@/lib/supabase/server'
+ 
+-export type AdminNotifType = 'candidature' | 'schedule_override' | 'message' | 'purchase' | 'news'
++export type AdminNotifType = 'candidature' | 'schedule_override' | 'message' | 'purchase' | 'news' | 'questionnaire'
+ 
+ // Crée une notification visible par tous les admins.
+ // Ne lève jamais : une notif ratée ne doit pas casser l'action principale.
+diff --git a/lib/coach.ts b/lib/coach.ts
+new file mode 100644
+index 0000000..8da4cb9
+--- /dev/null
++++ b/lib/coach.ts
+@@ -0,0 +1,2 @@
++// Adresse qui reçoit les mails destinés au coach (surchargeable via COACH_EMAIL).
++export const COACH_EMAIL = process.env.COACH_EMAIL || 'thesmartway.coaching@gmail.com'
+diff --git a/lib/questionnaire.ts b/lib/questionnaire.ts
+new file mode 100644
+index 0000000..564e56e
+--- /dev/null
++++ b/lib/questionnaire.ts
+@@ -0,0 +1,128 @@
++// Définition unique du questionnaire : sert au formulaire client, à la validation
++// serveur, au mail du coach et à l'affichage admin.
++
++export type QuestionType = 'text' | 'long' | 'int' | 'scale'
++
++export interface Question {
++  id: string
++  label: string
++  type: QuestionType
++  unit?: string          // kg, cm, h… (int) — "/10" pour les échelles
++  min?: number
++  max?: number
++  optional?: boolean
++  placeholder?: string
++}
++
++export interface Section {
++  id: string
++  title: string
++  subtitle?: string
++  questions: Question[]
++}
++
++export const SECTIONS: Section[] = [
++  {
++    id: 'profil',
++    title: 'Ton profil',
++    subtitle: 'Pour partir de ta situation réelle.',
++    questions: [
++      { id: 'sports', label: 'Sports pratiqués', type: 'long', placeholder: 'Ex : musculation, foot, course à pied…' },
++      { id: 'weight', label: 'Poids', type: 'int', unit: 'kg', min: 20, max: 400 },
++      { id: 'height', label: 'Taille', type: 'int', unit: 'cm', min: 100, max: 250 },
++      { id: 'job', label: 'Travail', type: 'text', placeholder: 'Ton métier / rythme de travail' },
++    ],
++  },
++  {
++    id: 'quotidien',
++    title: 'Ton quotidien',
++    subtitle: 'Sois honnête, il n’y a pas de bonne réponse.',
++    questions: [
++      { id: 'hours_available', label: 'Temps disponible par semaine', type: 'int', unit: 'h', min: 0, max: 100 },
++      { id: 'sleep_hours', label: 'Sommeil (par nuit)', type: 'int', unit: 'h', min: 1, max: 16 },
++      { id: 'sleep_quality', label: 'Qualité du sommeil', type: 'scale', unit: '/10', min: 1, max: 10 },
++      { id: 'energy', label: 'Énergie au quotidien', type: 'scale', unit: '/10', min: 1, max: 10 },
++    ],
++  },
++  {
++    id: 'nutrition',
++    title: 'Nutrition',
++    questions: [
++      { id: 'nutrition_knowledge', label: 'Tes connaissances en nutrition', type: 'scale', unit: '/10', min: 1, max: 10 },
++    ],
++  },
++  {
++    id: 'objectifs',
++    title: 'Tes objectifs',
++    questions: [
++      { id: 'goals', label: 'Tes objectifs', type: 'long' },
++      { id: 'goals_why', label: 'Pourquoi ces objectifs ?', type: 'long', optional: true },
++    ],
++  },
++  {
++    id: 'toi',
++    title: 'Toi',
++    subtitle: 'La partie la plus importante.',
++    questions: [
++      { id: 'fails_when', label: 'Quand est-ce que tu échoues le plus souvent ?', type: 'long' },
++      { id: 'dream', label: 'Un grand rêve dans ta vie', type: 'long' },
++      { id: 'why_you', label: 'Pourquoi je te coacherais, toi ?', type: 'long' },
++    ],
++  },
++]
++
++export const QUESTIONS: Question[] = SECTIONS.flatMap(s => s.questions)
++
++export type Answers = Record<string, string | number>
++
++const MAX_TEXT = 200
++const MAX_LONG = 2000
++
++function parseNumber(v: unknown): number | null {
++  if (typeof v === 'number') return Number.isInteger(v) ? v : null
++  if (typeof v === 'string' && /^\d{1,4}$/.test(v.trim())) return Number(v.trim())
++  return null
++}
++
++// Nettoyage tolérant (brouillons) : ne garde que les champs connus et valides.
++export function sanitizeAnswers(raw: unknown): Answers {
++  const out: Answers = {}
++  if (!raw || typeof raw !== 'object') return out
++  const src = raw as Record<string, unknown>
++
++  for (const q of QUESTIONS) {
++    const v = src[q.id]
++    if (q.type === 'int' || q.type === 'scale') {
++      const n = parseNumber(v)
++      if (n !== null && n >= (q.min ?? 0) && n <= (q.max ?? 9999)) out[q.id] = n
++    } else {
++      const s = String(v ?? '').trim().slice(0, q.type === 'long' ? MAX_LONG : MAX_TEXT)
++      if (s) out[q.id] = s
++    }
++  }
++  return out
++}
++
++// Validation stricte (envoi final) : renvoie un message d'erreur ou null.
++export function validateAnswers(answers: Answers): string | null {
++  for (const q of QUESTIONS) {
++    const v = answers[q.id]
++    if (v === undefined || v === '') {
++      if (q.optional) continue
++      return `Question manquante : « ${q.label} ».`
++    }
++    if ((q.type === 'int' || q.type === 'scale') && typeof v !== 'number') {
++      return `Réponse invalide : « ${q.label} ».`
++    }
++  }
++  return null
++}
++
++export function formatAnswer(q: Question, v: string | number | undefined): string {
++  if (v === undefined || v === '') return '—'
++  if (q.type === 'scale') return `${v}/10`
++  if (q.type === 'int') return `${v} ${q.unit ?? ''}`.trim()
++  return String(v)
++}
++
++export const QUESTIONNAIRE_VALID_DAYS = 14
+diff --git a/lib/questionnaireMail.ts b/lib/questionnaireMail.ts
+new file mode 100644
+index 0000000..96a550f
+--- /dev/null
++++ b/lib/questionnaireMail.ts
+@@ -0,0 +1,58 @@
++import { esc } from '@/lib/html'
++import { SECTIONS, formatAnswer, type Answers } from '@/lib/questionnaire'
++
++export function questionnaireInviteHtml(prenom: string, url: string, days: number): string {
++  return `
++    <div style="font-family:sans-serif;max-width:600px;margin:auto;background:#0d1117;color:#e8e8e8;border-radius:16px;padding:40px">
++      <h1 style="font-size:26px;color:#7baf6e;margin-bottom:4px">${esc(prenom)}, ta candidature est retenue. 🔥</h1>
++      <p style="color:#aaa;margin-top:0;font-size:14px">The Smart Way — Dernière étape avant de commencer.</p>
++      <hr style="border:none;border-top:1px solid #222;margin:24px 0"/>
++      <p style="font-size:16px;line-height:1.7">
++        Pour construire ton programme sur-mesure, j'ai besoin d'en savoir un peu plus sur toi :
++        ton quotidien, ton sommeil, tes objectifs, ce qui te freine.
++        Compte 5 à 10 minutes. Plus tu es honnête, plus ton coaching sera juste.
++      </p>
++      <p style="text-align:center;margin:32px 0">
++        <a href="${esc(url)}" style="background:#7baf6e;color:#0d1117;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:12px;display:inline-block">
++          Remplir le questionnaire →
++        </a>
++      </p>
++      <p style="font-size:13px;color:#777;line-height:1.6">
++        Ce lien est personnel et valable ${days} jours. Tes réponses ne sont lisibles que par ton coach.<br/>
++        Si le bouton ne fonctionne pas : <a href="${esc(url)}" style="color:#7baf6e">${esc(url)}</a>
++      </p>
++      <p style="font-size:14px;color:#777;margin-top:32px">— The Smart Way Coaching</p>
++    </div>`
++}
++
++export function questionnaireCoachHtml(opts: {
++  name: string
++  email: string
++  answers: Answers
++  adminUrl: string
++}): string {
++  const rows = SECTIONS.map(section => {
++    const body = section.questions
++      .map(q => `
++        <tr>
++          <td style="padding:8px 8px 2px;color:#555;font-size:13px">${esc(q.label)}${q.optional ? ' <i>(facultatif)</i>' : ''}</td>
++        </tr>
++        <tr>
++          <td style="padding:0 8px 10px;white-space:pre-wrap">${esc(formatAnswer(q, opts.answers[q.id]))}</td>
++        </tr>`)
++      .join('')
++    return `
++      <tr><td style="padding:12px 0 4px;font-weight:bold;border-bottom:2px solid #eee;color:#2d6a4f">${esc(section.title)}</td></tr>
++      ${body}`
++  }).join('')
++
++  return `
++    <div style="font-family:sans-serif;max-width:600px;margin:auto;color:#1a1a1a">
++      <h2 style="color:#2d6a4f">📋 Questionnaire rempli : ${esc(opts.name)}</h2>
++      <p style="color:#555;margin-top:0">${esc(opts.email)}</p>
++      <table style="width:100%;border-collapse:collapse">${rows}</table>
++      <p style="margin-top:24px">
++        <a href="${esc(opts.adminUrl)}" style="color:#2d6a4f">Ouvrir la fiche client →</a>
++      </p>
++    </div>`
++}
+diff --git a/lib/types.ts b/lib/types.ts
+index 1d91103..db75547 100644
+--- a/lib/types.ts
++++ b/lib/types.ts
+@@ -271,7 +271,7 @@ export interface CartItem {
+ 
+ export interface AdminNotification {
+   id: string
+-  type: 'candidature' | 'schedule_override' | 'message' | 'purchase' | 'news'
++  type: 'candidature' | 'schedule_override' | 'message' | 'purchase' | 'news' | 'questionnaire'
+   title: string
+   body: string | null
+   link: string | null
+diff --git a/supabase/migrations/20261218_questionnaires.sql b/supabase/migrations/20261218_questionnaires.sql
+new file mode 100644
+index 0000000..17e16ab
+--- /dev/null
++++ b/supabase/migrations/20261218_questionnaires.sql
+@@ -0,0 +1,33 @@
++-- ============================================================
++-- The Smart Way — questionnaire de coaching
++-- À exécuter une fois dans Supabase → SQL Editor
++-- (nécessite public.is_admin(), créée par la migration 20261216)
++-- ============================================================
++
++create table if not exists public.questionnaires (
++  id            uuid primary key default gen_random_uuid(),
++  client_id     uuid not null references public.clients(id) on delete cascade,
++  token         text not null unique,
++  status        text not null default 'sent' check (status in ('sent', 'submitted')),
++  answers       jsonb not null default '{}'::jsonb,
++  consent_at    timestamptz,                 -- consentement explicite (données de santé)
++  sent_at       timestamptz not null default now(),
++  expires_at    timestamptz not null,
++  submitted_at  timestamptz,
++  created_at    timestamptz not null default now()
++);
++
++create index if not exists questionnaires_client_idx
++  on public.questionnaires (client_id, created_at desc);
++
++alter table public.questionnaires enable row level security;
++
++-- Aucune policy pour les clients : le formulaire public passe uniquement par
++-- les routes serveur (service role) avec le token. Seuls les admins lisent ici.
++drop policy if exists "questionnaires admin select" on public.questionnaires;
++create policy "questionnaires admin select" on public.questionnaires
++  for select to authenticated using (public.is_admin());
++
++drop policy if exists "questionnaires admin delete" on public.questionnaires;
++create policy "questionnaires admin delete" on public.questionnaires
++  for delete to authenticated using (public.is_admin());

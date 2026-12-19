@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { notifyAdmins } from '@/lib/adminNotify'
 import { esc } from '@/lib/html'
+import { COACH_EMAIL } from '@/lib/coach'
 import { clientIp, rateLimit } from '@/lib/rateLimit'
 
-const CONTACT_TO_EMAIL = 'thesmartway.coaching@gmail.com'
+const CONTACT_TO_EMAIL = COACH_EMAIL
 const CONTACT_FROM_EMAIL = 'The Smart Way <onboarding@resend.dev>'
 
 export async function POST(request: NextRequest) {

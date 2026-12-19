@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Field, TextArea, Title, Text, Option } from './Fields'
 import Link from 'next/link'
 import { FormData, INITIAL, STEPS, GOALS, GOAL_LABELS, LEVEL_LABELS } from './types'
@@ -66,8 +66,14 @@ const EXTENDED_INITIAL: ExtendedFormData = {
 
 export default function Steps() {
   const router = useRouter()
+  const params = useSearchParams()
+  // Arrivée depuis « Continuer avec Google » avec un email encore inconnu :
+  // l'email est déjà vérifié par Google, on saute l'écran d'entrée.
+  const googleEmail = (params.get('email') ?? '').trim().toLowerCase()
+  const fromGoogle = params.get('google') === '1' && EMAIL_RE.test(googleEmail) && googleEmail.length <= 254
+
   // Écran d'entrée : on demande l'email avant tout (compte existant → connexion)
-  const [gate, setGate] = useState<'email' | 'form'>('email')
+  const [gate, setGate] = useState<'email' | 'form'>(fromGoogle ? 'form' : 'email')
   const [gateLoading, setGateLoading] = useState(false)
   const [gateError, setGateError] = useState('')
   const [mailOk, setMailOk] = useState(true)
@@ -77,7 +83,16 @@ export default function Steps() {
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState('')
-  const [form, setForm] = useState<ExtendedFormData>(EXTENDED_INITIAL)
+  const [form, setForm] = useState<ExtendedFormData>(
+    fromGoogle
+      ? {
+          ...EXTENDED_INITIAL,
+          email: googleEmail,
+          prénom: (params.get('prenom') ?? '').slice(0, 80),
+          nom: (params.get('nom') ?? '').slice(0, 80),
+        }
+      : EXTENDED_INITIAL
+  )
 
   function isStepValid(step: number) {
     switch (step) {
@@ -259,6 +274,11 @@ export default function Steps() {
 
           {step === 0 && (
             <>
+              {fromGoogle && (
+                <p className="text-sm text-accent border border-accent/20 rounded-xl px-4 py-2.5">
+                  Ton compte Google n'est pas encore lié à un dossier. Remplis ce formulaire pour candidater : on utilisera {googleEmail}.
+                </p>
+              )}
               <Title>Formulaire - 2 min</Title>
               <Text>The Smart Way n'est pas juste une agence de coaching basique. Nous suivons une méthode précise, arrangée en fonction des objectifs et des sportifs avec lesquels nous travaillons.</Text>
               <Text>La santé mentale et physique, la longévité, le développement musculaire et l'évolution personnelle sont maîtres de notre accompagnement.</Text>
@@ -295,8 +315,8 @@ export default function Steps() {
                 <Option value="3">3 - Sportif Loisir</Option><Option value="4">4 - Sportif de Compétition</Option>
                 <Option value="5">5 - Athlète</Option>
               </select>
-              <TextArea placeholder="Blessures (ou rien)" value={form.injuries} onChange={e => updateField('injuries', e.target.value)} />
-              <TextArea placeholder="Maladies / problèmes de santé (ou rien)" value={form.maladies} onChange={e => updateField('maladies', e.target.value)} />
+              <TextArea placeholder="Blessures (ou aucune)" value={form.injuries} onChange={e => updateField('injuries', e.target.value)} />
+              <TextArea placeholder="Maladies / problèmes de santé (ou aucuns)" value={form.maladies} onChange={e => updateField('maladies', e.target.value)} />
             </>
           )}
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import { Eye, EyeOff } from 'lucide-react'
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -90,9 +91,25 @@ function Field({ placeholder, type = 'text', value, onChange, readOnly }: {
   placeholder: string; type?: string; value: string
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; readOnly?: boolean
 }) {
+  const [showPassword, setShowPassword] = useState(false)
+  const isPassword = type === 'password'
+
   return (
-    <input type={type} value={value} onChange={onChange} placeholder={placeholder} readOnly={readOnly}
-      className={`w-full p-3 font-medium text-s rounded-xl bg-white/5 border border-white/10 ${value ? 'text-cream' : 'text-dim'} ${readOnly ? 'opacity-60 cursor-not-allowed' : ''}`} />
+    <div className="relative w-full">
+      <input type={isPassword ? (showPassword ? 'text' : 'password') : type} value={value} onChange={onChange} placeholder={placeholder} readOnly={readOnly}
+        className={`w-full p-3 font-medium text-s rounded-xl bg-white/5 border border-white/10 ${isPassword ? 'pr-12' : ''} ${value ? 'text-cream' : 'text-dim'} ${readOnly ? 'opacity-60 cursor-not-allowed' : ''}`} />
+      {isPassword && (
+        <button
+          type="button"
+          onClick={() => setShowPassword(current => !current)}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-dim hover:text-cream transition-colors"
+          aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+          title={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+        >
+          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+      )}
+    </div>
   )
 }
 

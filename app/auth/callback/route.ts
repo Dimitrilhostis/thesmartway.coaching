@@ -42,28 +42,44 @@ export async function GET(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return fail('session')
 
-  // Profil public.users : lu (et créé s'il manque) avec le service role
+  // Profil public.users : lu avec le service role
   const admin = createServiceClient()
   const { data: profile } = await admin
     .from('users').select('role').eq('id', user.id).maybeSingle()
 
-  let role = profile?.role
+  const role = profile?.role
+
+  // Aucun profil : Google vient de créer un compte pour un email inconnu.
+  // On ne laisse personne entrer sans candidature → on supprime ce compte
+  // « fantôme » et on envoie la personne remplir le formulaire de base.
   if (!profile) {
     const meta = (user.user_metadata ?? {}) as Record<string, string | undefined>
+    const email = (user.email ?? '').trim().toLowerCase()
+    const googleOnly =
+      (user.identities?.length ?? 0) > 0 && user.identities!.every(i => i.provider === 'google')
+
+    // Même email déjà inscrit sous un autre identifiant (liaison non faite par Supabase)
+    const pattern = email.replace(/[\\%_]/g, m => `\\${m}`)
+    const { data: sameEmail } = await admin
+      .from('users').select('id').ilike('email', pattern).neq('id', user.id).limit(1)
+
+    if (googleOnly) {
+      const { error: delError } = await admin.auth.admin.deleteUser(user.id)
+      if (delError) console.error('[auth/callback] suppression compte Google:', delError.message)
+    }
+
+    if (sameEmail?.length) return fail('link')
+    if (!googleOnly) return fail('noprofile')
+
     const fullName = (meta.full_name ?? meta.name ?? '').trim()
     const [first, ...rest] = fullName.split(' ')
-    const { error: insertError } = await admin.from('users').upsert(
-      {
-        id: user.id,
-        email: user.email,
-        name: meta.given_name ?? (first || null),
-        last_name: meta.family_name ?? (rest.join(' ') || null),
-        role: 'client',
-      },
-      { onConflict: 'id', ignoreDuplicates: true }
-    )
-    if (insertError) console.error('[auth/callback] création profil:', insertError.message)
-    role = 'client'
+    const qs = new URLSearchParams({
+      google: '1',
+      email,
+      prenom: meta.given_name ?? first ?? '',
+      nom: meta.family_name ?? rest.join(' '),
+    })
+    return NextResponse.redirect(`${origin}/rejoindre?${qs.toString()}`)
   }
 
   const dest = role === 'admin' ? '/admin/dashboard' : next

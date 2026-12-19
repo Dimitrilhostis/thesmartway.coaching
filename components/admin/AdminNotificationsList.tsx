@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarClock, MessageCircleMore, Newspaper, ShoppingBag, UserPlus, Bell } from 'lucide-react'
+import { CalendarClock, MessageCircleMore, Newspaper, ShoppingBag, UserPlus, Bell, ClipboardCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import type { AdminNotification } from '@/lib/types'
 
@@ -12,6 +12,7 @@ const ICONS = {
   message:           MessageCircleMore,
   purchase:          ShoppingBag,
   news:              Newspaper,
+  questionnaire:     ClipboardCheck,
 } as const
 
 function timeAgo(iso: string): string {

@@ -2,6 +2,7 @@
 
 import Steps from '@/components/form/Steps'
 import Link from 'next/link'
+import { Suspense } from 'react'
 
 export default function RejoindrePage() {
   return (
@@ -46,7 +47,9 @@ export default function RejoindrePage() {
             shadow-[0_20px_80px_rgba(0,0,0,0.4)]
             p-5 md:p-7
           ">
-            <Steps />
+            <Suspense>
+              <Steps />
+            </Suspense>
           </div>
         </div>
 

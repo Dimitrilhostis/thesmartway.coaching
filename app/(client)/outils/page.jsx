@@ -37,16 +37,6 @@ export default async function OutilsPage() {
           </div>
         )}
 
-        {user && !isClient && (
-          <div className="mt-4 glass-light inline-flex items-center gap-2 px-4 py-2 rounded-xl">
-            <span className="text-xs text-muted">
-              🔒 Certains outils nécessitent un suivi perso actif.
-            </span>
-            <Link href="/boutique" className="text-xs text-accent hover:underline">
-              Voir les programmes →
-            </Link>
-          </div>
-        )}
       </div>
 
       {/* Grille */}

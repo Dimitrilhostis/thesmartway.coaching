@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { Speech } from 'lucide-react'
+import { Eye, EyeOff, Speech } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 
@@ -31,6 +31,7 @@ function LoginContent() {
   )
   const [email, setEmail] = useState(emailParam)
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(
     errorParam ? 'La connexion a échoué. Réessaie, ou utilise ton email et ton mot de passe.' : ''
   )
@@ -39,7 +40,7 @@ function LoginContent() {
   const [googleLoading, setGoogleLoading] = useState(false)
 
   function switchView(v: 'signup' | 'login') {
-    setView(v); setError(''); setEmail(''); setPassword('')
+    setView(v); setError(''); setEmail(''); setPassword(''); setShowPassword(false)
   }
 
   // N'accepte que les chemins internes pour la redirection après connexion
@@ -126,12 +127,23 @@ function LoginContent() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs text-muted uppercase tracking-widest pl-1">Mot de passe</label>
-                <input type="password" value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && handleLogin()}
-                  placeholder="••••••••"
-                  style={{ fontSize: '16px' }}
-                  className="glass-input px-4 py-3 w-full" />
+                <div className="relative">
+                  <input type={showPassword ? 'text' : 'password'} value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleLogin()}
+                    placeholder="••••••••"
+                    style={{ fontSize: '16px' }}
+                    className="glass-input px-4 py-3 pr-12 w-full" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(value => !value)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-cream transition-colors"
+                    aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    title={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
               {info && !error && (
                 <div className="glass-light px-4 py-2.5 text-sm text-cream border border-accent/20 rounded-xl">

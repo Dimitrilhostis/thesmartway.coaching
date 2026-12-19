@@ -17,10 +17,11 @@ export default async function ClientsPage({
   const activeId = searchParams.id ?? clients?.[0]?.id
   const selected = clients?.find((c: any) => c.id === activeId) ?? clients?.[0]
 
-  const [{ data: program }, { data: note }, { data: files }] = await Promise.all([
+  const [{ data: program }, { data: note }, { data: files }, { data: questionnaires }] = await Promise.all([
     supabase.from('programs').select('*').eq('client_id', activeId ?? '').order('updated_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('coach_notes').select('*').eq('client_id', activeId ?? '').maybeSingle(),
     supabase.from('client_files').select('*').eq('client_id', activeId ?? '').order('created_at', { ascending: false }),
+    supabase.from('questionnaires').select('*').eq('client_id', activeId ?? '').order('created_at', { ascending: false }),
   ])
 
   return (
@@ -31,6 +32,7 @@ export default async function ClientsPage({
       program={program ?? null}
       note={note ?? null}
       files={files ?? []}
+      questionnaires={questionnaires ?? []}
       currentUserId={user!.id}
     />
   )

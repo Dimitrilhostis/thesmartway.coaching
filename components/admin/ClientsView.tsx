@@ -13,6 +13,7 @@ interface Props {
   program: Program | null
   note: CoachNote | null
   files: ClientFile[]
+  questionnaires: any[]
   currentUserId: string
 }
 
@@ -23,6 +24,7 @@ export default function ClientsView({
   program,
   note,
   files,
+  questionnaires,
   currentUserId,
 }: Props) {
   const router = useRouter()
@@ -85,6 +87,7 @@ export default function ClientsView({
       program={program}
       note={note}
       files={files}
+      questionnaires={questionnaires}
       currentUserId={currentUserId}
     />
   ) : null

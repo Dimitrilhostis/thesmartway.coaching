@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { clientIp, rateLimit } from '@/lib/rateLimit'
 import { sendMail } from '@/lib/mail'
+import { COACH_EMAIL } from '@/lib/coach'
 import { notifyAdmins } from '@/lib/adminNotify'
 import { clientMailHtml, coachMailHtml, LEVEL_LABELS } from '@/lib/candidatureMail'
 
-const COACH_EMAIL = 'thesmartway.coaching@gmail.com'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const str = (v: unknown, max = 500) => String(v ?? '').trim().slice(0, max)

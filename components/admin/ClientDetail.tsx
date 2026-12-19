@@ -5,19 +5,22 @@ import {
   ClipboardList,
   FolderOpen,
   StickyNote,
+  ClipboardCheck,
   Plus,
   Pencil,
 } from 'lucide-react'
 import ProgramEditor from './ProgramEditor'
 import ClientInfoCard from './ClientInfoCard'
 import ClientFilesPanel from './ClientFilesPanel'
+import ClientQuestionnairePanel, { type QuestionnaireRow } from './ClientQuestionnairePanel'
 import type { Program, CoachNote } from '@/lib/types'
 import type { ClientFile } from '@/lib/clientFiles'
 
-type Tab = 'programme' | 'echanges' | 'notes'
+type Tab = 'programme' | 'questionnaire' | 'echanges' | 'notes'
 
 const TABS = [
   { id: 'programme', label: 'Programme', icon: ClipboardList },
+  { id: 'questionnaire', label: 'Questionnaire', icon: ClipboardCheck },
   { id: 'echanges',  label: 'Échanges',  icon: FolderOpen    },
   { id: 'notes',     label: 'Notes',     icon: StickyNote    },
 ] as const
@@ -27,6 +30,7 @@ interface Props {
   program: Program | null
   note: CoachNote | null
   files: ClientFile[]
+  questionnaires: QuestionnaireRow[]
   currentUserId: string
 }
 
@@ -35,6 +39,7 @@ export default function ClientDetail({
   program: initialProgram,
   note,
   files,
+  questionnaires,
   currentUserId,
 }: Props) {
   const [tab, setTab]         = useState<Tab>('programme')
@@ -208,6 +213,14 @@ export default function ClientDetail({
       {/* Contenu */}
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
         {tab === 'programme' && <ProgrammeTab />}
+
+        {tab === 'questionnaire' && (
+          <ClientQuestionnairePanel
+            clientId={clientId}
+            clientName={clientName}
+            initial={questionnaires}
+          />
+        )}
 
         {tab === 'echanges' && (
           <ClientFilesPanel
