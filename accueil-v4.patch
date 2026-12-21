@@ -1,0 +1,867 @@
+diff --git a/components/Landing.tsx b/components/Landing.tsx
+index 9487441..88c4df2 100644
+--- a/components/Landing.tsx
++++ b/components/Landing.tsx
+@@ -1,117 +1,46 @@
+ 'use client'
+-import { useEffect, useRef } from 'react'
+ import Link from 'next/link'
+-import { BLOCKS, blockOf } from '@/lib/roadmapBlocks'
++import { motion, useScroll, useTransform } from 'framer-motion'
+ import type { Roadmap } from '@/lib/roadmaps'
+ import type { Product } from '@/lib/types'
+-import { formatPrice } from '@/lib/types'
+-
+-const panel = 'relative rounded-3xl border border-accent/15 bg-white/[0.03] backdrop-blur-xl p-6 transition duration-300 hover:border-pop hover:shadow-[0_0_12px_#FF1F8F,0_0_45px_-5px_#FF1F8F,inset_0_0_25px_-12px_#FF1F8F]'
+-
+-// Vidéo muette, lue quand elle est à l'écran. Fichier attendu : public/videos/<name>.mp4
+-function Video({ name }: { name: string }) {
+-  const ref = useRef<HTMLVideoElement>(null)
+-  useEffect(() => {
+-    const v = ref.current!
+-    const io = new IntersectionObserver(([e]) => e.isIntersecting ? v.play().catch(() => {}) : v.pause(), { threshold: 0.4 })
+-    io.observe(v)
+-    return () => io.disconnect()
+-  }, [])
+-  return (
+-    <div className="relative aspect-video rounded-3xl overflow-hidden border border-pop/70 bg-forest-mid shadow-[0_0_15px_#FF1F8F,0_0_70px_-10px_#FF1F8F] mb-5">
+-      <span className="absolute inset-0 grid place-items-center text-sm text-mist">Vidéo à venir</span>
+-      <video ref={ref} src={`/videos/${name}.mp4`} muted loop playsInline preload="metadata" className="relative w-full h-full object-cover" />
+-    </div>
+-  )
+-}
+-const h2 = 'font-display text-3xl md:text-5xl text-cream mb-5'
++import Hero from './landing/Hero'
++import Manifesto from './landing/Manifesto'
++import Marquee from './landing/Marquee'
++import FeatureTour from './landing/FeatureTour'
++import RoadmapIndex from './landing/RoadmapIndex'
++import Programmes from './landing/Programmes'
++import DayTimeline from './landing/DayTimeline'
++import FinalCta from './landing/FinalCta'
+ 
+ export default function Landing({ roadmaps, programmes }: { roadmaps: Roadmap[]; programmes: Product[] }) {
+-  useEffect(() => {
+-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+-    const io = new IntersectionObserver(entries => entries.forEach(e => {
+-      if (!e.isIntersecting) return
+-      e.target.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' })
+-      io.unobserve(e.target)
+-    }), { threshold: 0.08 })
+-    document.querySelectorAll('[data-reveal]').forEach(el => io.observe(el))
+-    return () => io.disconnect()
+-  }, [])
++  const { scrollYProgress } = useScroll()
++  const bgScale = useTransform(scrollYProgress, [0, 1], [1.05, 1.25])
++  const veil = useTransform(scrollYProgress, [0, 0.12], [0, 0.55])
+ 
+   return (
+     <main className="relative overflow-x-clip">
+-      <div aria-hidden className="fixed inset-0 -z-10 bg-cover bg-center [background-image:linear-gradient(rgba(14,19,14,.72),rgba(14,19,14,.9)),url(/hero-bg-web.jpg)]" />
++      <motion.div
++        aria-hidden
++        style={{ scale: bgScale }}
++        className="fixed inset-0 -z-10 bg-cover bg-center [background-image:linear-gradient(rgba(14,19,14,.7),rgba(14,19,14,.9)),url(/hero-bg-web.jpg)]"
++      />
++      <motion.div aria-hidden style={{ opacity: veil }} className="fixed inset-0 -z-10 bg-forest" />
++
+       <nav className="sticky top-[calc(env(safe-area-inset-top)+12px)] z-50 mt-3 mx-4">
+         <div className="max-w-5xl mx-auto h-14 pl-6 pr-2 flex items-center justify-between rounded-full border border-accent/15 bg-forest/60 backdrop-blur-xl shadow-lg shadow-black/30">
+           <a href="#top" className="font-display text-xl text-cream">THE <span className="text-accent">SMART</span> WAY</a>
+           <Link href="/login?view=login" className="btn-ghost px-4 py-2 rounded-full text-sm">Se connecter</Link>
+         </div>
+       </nav>
+-      <div id="top" className="relative max-w-5xl mx-auto px-5">
+-        <header className="py-16 md:py-24 text-center">
+-          <h1 className="font-display text-6xl md:text-8xl leading-[0.9] text-cream">Tout ton coaching au même endroit</h1>
+-          <p className="text-mist mt-5">Programmes, outils, roadmaps, actu et messagerie avec ton coach.</p>
+-          <Link href="/login" className="neon-btn inline-block my-8 px-7 py-3 rounded-full">Créer mon compte</Link>
+-          <Video name="hero" />
+-        </header>
+-
+-        <section id="programmes" data-reveal className="py-10 scroll-mt-24">
+-          <h2 className={h2}>Les programmes</h2>
+-          <Video name="programmes" />
+-          <div className="grid md:grid-cols-3 gap-3">
+-            {programmes.map(p => (
+-              <Link key={p.id} href="/login" className={panel}>
+-                <h3 className="text-cream font-medium">{p.name}</h3>
+-                <p className="text-sm text-mist mt-2 line-clamp-3">{p.description}</p>
+-                <p className="neon-text mt-4">{formatPrice(p.price_cents)}</p>
+-              </Link>
+-            ))}
+-            {!programmes.length && <Link href="/rejoindre" className={panel}>Un programme construit avec ton coach. Faire une demande</Link>}
+-          </div>
+-        </section>
+-
+-        <section id="outils" data-reveal className="py-10 scroll-mt-24">
+-          <h2 className={h2}>Les outils</h2>
+-          <p className="text-mist mb-5">Un timer pour rythmer tes séances. D’autres outils arriveront.</p>
+-          <Video name="outils" />
+-        </section>
+-
+-        <section id="roadmaps" data-reveal className="py-10 scroll-mt-24">
+-          <h2 className={h2}>Les roadmaps</h2>
+-          <Video name="roadmaps" />
+-          {BLOCKS.map(block => (
+-            <div key={block} className="mb-5">
+-              <h3 className="neon-text mb-2">{block}</h3>
+-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+-                {roadmaps.filter(r => blockOf(r.slug) === block).map(r => (
+-                  <Link key={r.slug} href="/login" className={panel} style={{ borderTopColor: r.color }}>
+-                    <span className="text-2xl">{r.emoji}</span>
+-                    <p className="text-sm text-cream mt-2">{r.title}, niveau {r.level}</p>
+-                    <p className="text-xs text-mist mt-1">{r.description}</p>
+-                  </Link>
+-                ))}
+-              </div>
+-            </div>
+-          ))}
+-        </section>
+-
+-        <section id="infos" data-reveal className="py-10 scroll-mt-24">
+-          <h2 className={h2}>Les infos</h2>
+-          <p className="text-mist mb-5">5 articles par jour : science, nutrition, sport et mental.</p>
+-          <Video name="infos" />
+-        </section>
+-
+-        <section id="messagerie" data-reveal className="py-10 scroll-mt-24">
+-          <h2 className={h2}>La messagerie</h2>
+-          <p className="text-mist mb-5">Écris à ton coach directement depuis ton espace.</p>
+-          <Video name="messagerie" />
+-        </section>
+ 
+-        <footer className="py-14 text-center">
+-          <Link href="/rejoindre" className="neon-btn inline-block px-7 py-3 rounded-full">Rejoindre le coaching</Link>
+-          <Link href="/contact" className="block mt-4 text-sm text-mist">Nous contacter</Link>
+-        </footer>
+-      </div>
++      <Hero />
++      <Manifesto />
++      <Marquee />
++      <FeatureTour />
++      <RoadmapIndex roadmaps={roadmaps} />
++      <Programmes programmes={programmes} />
++      <DayTimeline />
++      <FinalCta />
+     </main>
+   )
+ }
+diff --git a/components/landing/DayTimeline.tsx b/components/landing/DayTimeline.tsx
+new file mode 100644
+index 0000000..06046eb
+--- /dev/null
++++ b/components/landing/DayTimeline.tsx
+@@ -0,0 +1,58 @@
++'use client'
++import { useRef } from 'react'
++import { motion, useScroll, useSpring } from 'framer-motion'
++import { cn } from './cn'
++import { ease } from './Video'
++
++const DAY = [
++  { time: '07:00', title: 'Séance', text: 'Ton programme du jour est prêt, le Timer rythme tes intervalles. Zéro réflexion, juste l’effort.', tag: 'Programme · Timer' },
++  { time: '12:30', title: 'Une vraie assiette', text: 'Tu cuisines simple, bon et équilibré grâce à la roadmap Cuisine. Manger devient un plaisir, pas une contrainte.', tag: 'Roadmap Nutrition' },
++  { time: '16:00', title: 'Pause cerveau', text: 'Cinq articles choisis pour toi : science, sport, mental. Dix minutes pour apprendre un truc utile.', tag: 'Actu du jour' },
++  { time: '19:00', title: 'Check-in', text: 'Un message à ton coach pour raconter ta journée. Il répond, il ajuste. Tu n’avances jamais seul.', tag: 'Messagerie' },
++  { time: '22:00', title: 'Récupération', text: 'Respiration, auto-massage, un peu de musique. Récupérer fait aussi partie du plan.', tag: 'Roadmaps Bien-être' },
++]
++
++export default function DayTimeline() {
++  const ref = useRef<HTMLElement>(null)
++  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 70%', 'end 60%'] })
++  const line = useSpring(scrollYProgress, { stiffness: 120, damping: 30 })
++
++  return (
++    <section ref={ref} aria-labelledby="journee-title" className="max-w-6xl mx-auto px-5 lg:px-16 py-28">
++      <div className="text-center mb-16">
++        <p className="section-label mb-3">Le lifestyle</p>
++        <h2 id="journee-title" className="font-display text-5xl md:text-7xl text-cream leading-[0.9] text-balance">
++          Une journée <span className="text-accent">The Smart Way</span>
++        </h2>
++      </div>
++
++      <ol className="relative">
++        <div aria-hidden className="absolute left-3 md:left-1/2 top-0 bottom-0 w-px bg-cream/10">
++          <motion.div style={{ scaleY: line }} className="absolute inset-0 origin-top bg-pop shadow-[0_0_12px_#FF1F8F]" />
++        </div>
++
++        {DAY.map((d, i) => {
++          const right = i % 2 === 1
++          return (
++            <motion.li
++              key={d.time}
++              initial={{ opacity: 0, y: 40 }}
++              whileInView={{ opacity: 1, y: 0 }}
++              viewport={{ once: true, amount: 0.6 }}
++              transition={{ duration: 0.7, ease }}
++              className="relative grid md:grid-cols-2 gap-6 pl-12 md:pl-0 pb-14 last:pb-0"
++            >
++              <span aria-hidden className="absolute left-3 md:left-1/2 top-3 w-3 h-3 -translate-x-1/2 rounded-full bg-forest border-2 border-pop shadow-[0_0_12px_#FF1F8F]" />
++              <div className={cn('md:px-12', right ? 'md:col-start-2' : 'md:text-right')}>
++                <p className="font-display text-6xl md:text-7xl leading-none text-cream/20">{d.time}</p>
++                <h3 className="font-display text-3xl text-cream mt-1">{d.title}</h3>
++                <p className="text-mist leading-relaxed mt-2 text-pretty">{d.text}</p>
++                <p className="text-xs uppercase tracking-[0.2em] text-accent mt-3">{d.tag}</p>
++              </div>
++            </motion.li>
++          )
++        })}
++      </ol>
++    </section>
++  )
++}
+diff --git a/components/landing/FeatureTour.tsx b/components/landing/FeatureTour.tsx
+new file mode 100644
+index 0000000..87a2fbd
+--- /dev/null
++++ b/components/landing/FeatureTour.tsx
+@@ -0,0 +1,166 @@
++'use client'
++import { useRef, useState } from 'react'
++import Link from 'next/link'
++import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion'
++import { Video, ease, useMediaQuery } from './Video'
++import { cn } from './cn'
++
++const FEATURES = [
++  {
++    id: 'programmes',
++    kicker: 'Programmes',
++    title: 'Un plan qui te ressemble',
++    desc: 'Construit avec ton coach à partir de tes objectifs, ton rythme et ton matériel. Tu sais exactement quoi faire, chaque jour.',
++    points: ['Séances détaillées semaine par semaine', 'Planning ajusté selon tes retours', 'Progression visible dans ton espace'],
++    href: '/rejoindre',
++    cta: 'Demander mon programme',
++  },
++  {
++    id: 'roadmaps',
++    kicker: 'Roadmaps',
++    title: 'Apprendre, niveau après niveau',
++    desc: 'Des parcours visuels pour maîtriser ce qui compte vraiment : cuisine, sport, mais aussi massage, musique, dessin et bien plus.',
++    points: ['Des étapes claires, rien de superflu', 'Des niveaux pour aller toujours plus loin', 'Pensées par des passionnés'],
++    href: '#roadmaps',
++    cta: 'Voir les roadmaps',
++  },
++  {
++    id: 'outils',
++    kicker: 'Outils',
++    title: 'Le Timer, ton partenaire de séance',
++    desc: 'Chronomètre, minuteur et intervalles type Pomodoro. Tu lances, tu bouges, il s’occupe du reste. D’autres outils arrivent.',
++    points: ['Mode immersif plein écran', 'Intervalles et repos personnalisables', 'Signaux sonores clairs'],
++    href: '/login',
++    cta: 'Essayer le Timer',
++  },
++  {
++    id: 'infos',
++    kicker: 'Actu du jour',
++    title: '5 articles. Pas un de plus.',
++    desc: 'Chaque jour, l’essentiel des avancées en science, nutrition, sport et mental. De quoi nourrir ta tête sans te noyer.',
++    points: ['Sélectionnés et résumés', 'Lus en moins de 10 minutes', 'Directement dans tes notifications'],
++    href: '/login',
++    cta: 'Lire l’actu',
++  },
++  {
++    id: 'messagerie',
++    kicker: 'Messagerie',
++    title: 'Ton coach, à un message',
++    desc: 'Une question, un doute, une victoire à partager ? Tu écris depuis ton espace, ton coach répond et ajuste ton plan.',
++    points: ['Échange direct et privé', 'Suivi constant, pas de robot', 'Tes documents au même endroit'],
++    href: '/login',
++    cta: 'Rejoindre l’espace',
++  },
++]
++
++function Panel({ f, horizontal }: { f: (typeof FEATURES)[number]; horizontal: boolean }) {
++  const content = (
++    <div className="grid lg:grid-cols-[1fr_1.25fr] gap-8 lg:gap-14 items-center max-w-6xl mx-auto w-full">
++      <div>
++        <p className="neon-text text-xs uppercase tracking-[0.25em] mb-4">{f.kicker}</p>
++        <h3 className="font-display text-5xl md:text-7xl leading-[0.9] text-cream text-balance">{f.title}</h3>
++        <p className="text-mist leading-relaxed mt-5 max-w-md text-pretty">{f.desc}</p>
++        <ul className="mt-6 flex flex-col gap-2.5">
++          {f.points.map(p => (
++            <li key={p} className="flex items-center gap-3 text-sm text-cream/90">
++              <span aria-hidden className="w-4 h-px bg-accent" />
++              {p}
++            </li>
++          ))}
++        </ul>
++        <Link href={f.href} className="group inline-flex items-center gap-2 mt-8 text-sm text-accent hover:text-pop transition-colors">
++          {f.cta}
++          <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
++        </Link>
++      </div>
++      <Video name={f.id} />
++    </div>
++  )
++
++  if (horizontal) return <div className="w-screen shrink-0 px-16 flex items-center">{content}</div>
++
++  return (
++    <motion.div
++      initial={{ opacity: 0, y: 50 }}
++      whileInView={{ opacity: 1, y: 0 }}
++      viewport={{ once: true, amount: 0.2 }}
++      transition={{ duration: 0.8, ease }}
++      className="rounded-3xl border border-accent/15 bg-forest/60 backdrop-blur-xl p-6"
++    >
++      {content}
++    </motion.div>
++  )
++}
++
++export default function FeatureTour() {
++  const ref = useRef<HTMLElement>(null)
++  const isDesktop = useMediaQuery('(min-width: 1024px)')
++  const reduce = useReducedMotion()
++  const horizontal = isDesktop && !reduce
++  const n = FEATURES.length
++
++  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
++  const x = useTransform(scrollYProgress, v => `${-v * (n - 1) * 100}vw`)
++  const bar = useTransform(scrollYProgress, [0, 1], [1 / n, 1])
++  const [active, setActive] = useState(0)
++  useMotionValueEvent(scrollYProgress, 'change', v => setActive(Math.min(n - 1, Math.round(v * (n - 1)))))
++
++  function goTo(i: number) {
++    const el = ref.current
++    if (!el) return
++    const top = el.getBoundingClientRect().top + window.scrollY
++    window.scrollTo({ top: top + (i / (n - 1)) * (el.offsetHeight - window.innerHeight), behavior: 'smooth' })
++  }
++
++  const heading = (
++    <div className="max-w-6xl mx-auto w-full px-5 lg:px-16">
++      <p className="section-label mb-3">L’écosystème</p>
++      <h2 className="font-display text-5xl md:text-6xl text-cream leading-none text-balance">
++        Tout ton coaching <span className="text-accent">au même endroit</span>
++      </h2>
++    </div>
++  )
++
++  return (
++    <section
++      id="ecosysteme"
++      ref={ref}
++      className="relative scroll-mt-24"
++      style={horizontal ? { height: `${n * 100}vh` } : undefined}
++    >
++      {horizontal ? (
++        <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-center gap-8 pt-20">
++          {heading}
++          <motion.div style={{ x }} className="flex w-max">
++            {FEATURES.map(f => <Panel key={f.id} f={f} horizontal />)}
++          </motion.div>
++          <div className="max-w-6xl mx-auto w-full px-16">
++            <div className="h-px bg-cream/10 relative">
++              <motion.div style={{ scaleX: bar }} className="absolute inset-0 origin-left bg-pop shadow-[0_0_12px_#FF1F8F]" />
++            </div>
++            <div className="flex justify-between mt-4">
++              {FEATURES.map((f, i) => (
++                <button
++                  key={f.id}
++                  type="button"
++                  onClick={() => goTo(i)}
++                  aria-current={active === i}
++                  className={cn('text-xs uppercase tracking-[0.2em] transition-colors', active === i ? 'text-pop' : 'text-muted hover:text-cream')}
++                >
++                  {f.kicker}
++                </button>
++              ))}
++            </div>
++          </div>
++        </div>
++      ) : (
++        <div className="py-20 flex flex-col gap-10">
++          {heading}
++          <div className="px-5 flex flex-col gap-6">
++            {FEATURES.map(f => <Panel key={f.id} f={f} horizontal={false} />)}
++          </div>
++        </div>
++      )}
++    </section>
++  )
++}
+diff --git a/components/landing/FinalCta.tsx b/components/landing/FinalCta.tsx
+new file mode 100644
+index 0000000..15642a5
+--- /dev/null
++++ b/components/landing/FinalCta.tsx
+@@ -0,0 +1,62 @@
++'use client'
++import { useRef } from 'react'
++import Link from 'next/link'
++import { motion, useScroll, useTransform } from 'framer-motion'
++import { ease } from './Video'
++
++const STEPS = [
++  { label: 'Étape 1', title: 'Tu candidates', text: 'Quelques infos sur toi et tes objectifs.' },
++  { label: 'Étape 2', title: 'On fait le point', text: 'Un questionnaire précis, puis un échange avec ton coach.' },
++  { label: 'Étape 3', title: 'Tu avances', text: 'Ton espace s’ouvre : programme, outils, roadmaps et messagerie.' },
++]
++
++export default function FinalCta() {
++  const ref = useRef<HTMLElement>(null)
++  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'center center'] })
++  const scale = useTransform(scrollYProgress, [0, 1], [0.8, 1])
++  const opacity = useTransform(scrollYProgress, [0, 0.6], [0, 1])
++
++  return (
++    <section ref={ref} className="max-w-6xl mx-auto px-5 lg:px-16 pt-16 pb-24">
++      <div className="grid md:grid-cols-3 gap-4 mb-28">
++        {STEPS.map((s, i) => (
++          <motion.div
++            key={s.label}
++            initial={{ opacity: 0, y: 30 }}
++            whileInView={{ opacity: 1, y: 0 }}
++            viewport={{ once: true, amount: 0.5 }}
++            transition={{ duration: 0.6, delay: i * 0.12, ease }}
++            className="rounded-3xl border border-accent/15 bg-forest/60 backdrop-blur-xl p-6"
++          >
++            <p className="text-xs uppercase tracking-[0.2em] text-pop">{s.label}</p>
++            <h3 className="font-display text-3xl text-cream mt-3">{s.title}</h3>
++            <p className="text-sm text-mist leading-relaxed mt-2">{s.text}</p>
++          </motion.div>
++        ))}
++      </div>
++
++      <motion.div style={{ scale, opacity }} className="text-center">
++        <h2 className="font-display text-[17vw] md:text-[9rem] leading-[0.85] text-cream">
++          Fais-le<br />
++          <span className="neon-text">intelligemment.</span>
++        </h2>
++        <p className="text-mist leading-relaxed max-w-md mx-auto mt-6 text-pretty">
++          Rejoins The Smart Way et transforme ton corps, ton assiette et ton quotidien, sans t’épuiser.
++        </p>
++        <div className="flex flex-wrap items-center justify-center gap-4 mt-10">
++          <Link href="/rejoindre" className="neon-btn inline-block px-8 py-3.5 rounded-full">Rejoindre le coaching</Link>
++          <Link href="/contact" className="btn-ghost px-6 py-3.5 rounded-full">Nous contacter</Link>
++        </div>
++      </motion.div>
++
++      <footer className="mt-28 pt-8 border-t border-cream/10 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted">
++        <p className="font-display text-xl text-cream">THE <span className="text-accent">SMART</span> WAY</p>
++        <nav aria-label="Liens de pied de page" className="flex gap-6">
++          <Link href="/contact" className="hover:text-cream transition-colors">Contact</Link>
++          <Link href="/rejoindre" className="hover:text-cream transition-colors">Rejoindre</Link>
++          <Link href="/login?view=login" className="hover:text-cream transition-colors">Se connecter</Link>
++        </nav>
++      </footer>
++    </section>
++  )
++}
+diff --git a/components/landing/Hero.tsx b/components/landing/Hero.tsx
+new file mode 100644
+index 0000000..fe18bf3
+--- /dev/null
++++ b/components/landing/Hero.tsx
+@@ -0,0 +1,102 @@
++'use client'
++import { useEffect, useRef, useState } from 'react'
++import Link from 'next/link'
++import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
++import { Video, ease } from './Video'
++
++const WORDS = ['sportif', 'nutrition', 'mental', 'lifestyle']
++
++function RotatingWord() {
++  const [i, setI] = useState(0)
++  const reduce = useReducedMotion()
++  useEffect(() => {
++    if (reduce) return
++    const id = setInterval(() => setI(n => (n + 1) % WORDS.length), 2200)
++    return () => clearInterval(id)
++  }, [reduce])
++  return (
++    <span className="relative inline-grid overflow-hidden text-pop font-semibold">
++      <AnimatePresence mode="popLayout" initial={false}>
++        <motion.span
++          key={WORDS[i]}
++          initial={{ y: '100%', opacity: 0 }}
++          animate={{ y: 0, opacity: 1 }}
++          exit={{ y: '-100%', opacity: 0 }}
++          transition={{ duration: 0.45, ease }}
++          className="[grid-area:1/1]"
++        >
++          {WORDS[i]}
++        </motion.span>
++      </AnimatePresence>
++    </span>
++  )
++}
++
++function Line({ children, delay, className }: { children: React.ReactNode; delay: number; className?: string }) {
++  return (
++    <span className="block overflow-hidden pb-2">
++      <motion.span
++        className={`block ${className ?? ''}`}
++        initial={{ y: '110%' }}
++        animate={{ y: 0 }}
++        transition={{ duration: 0.9, delay, ease }}
++      >
++        {children}
++      </motion.span>
++    </span>
++  )
++}
++
++export default function Hero() {
++  const ref = useRef<HTMLElement>(null)
++  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
++  const textY = useTransform(scrollYProgress, [0, 0.5], ['0%', '-25%'])
++  const textOpacity = useTransform(scrollYProgress, [0, 0.4], [1, 0])
++  const videoScale = useTransform(scrollYProgress, [0, 0.45], [0.86, 1])
++  const videoY = useTransform(scrollYProgress, [0, 0.45], [40, 0])
++
++  return (
++    <header ref={ref} id="top" className="relative px-5 pt-16 md:pt-24 pb-10">
++      <motion.div style={{ y: textY, opacity: textOpacity }} className="max-w-5xl mx-auto text-center">
++        <motion.p
++          initial={{ opacity: 0, y: 10 }}
++          animate={{ opacity: 1, y: 0 }}
++          transition={{ duration: 0.6, ease }}
++          className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-forest/50 backdrop-blur-md px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-mist"
++        >
++          <span className="w-1.5 h-1.5 rounded-full bg-pop shadow-[0_0_10px_#FF1F8F]" aria-hidden />
++          Coaching <RotatingWord />
++        </motion.p>
++
++        <h1 className="font-display text-[18vw] md:text-[10rem] leading-[0.85] tracking-wide text-cream mt-8">
++          <Line delay={0.1}>Pas plus dur.</Line>
++          <Line delay={0.25} className="neon-text">Plus malin.</Line>
++        </h1>
++
++        <motion.p
++          initial={{ opacity: 0 }}
++          animate={{ opacity: 1 }}
++          transition={{ duration: 0.8, delay: 0.6 }}
++          className="text-mist text-base md:text-lg leading-relaxed max-w-xl mx-auto mt-6 text-pretty"
++        >
++          Sport, nutrition, mental et savoir-faire du quotidien. Un coach, une méthode,
++          et une app qui réunit tout pour que tu avances sans te prendre la tête.
++        </motion.p>
++
++        <motion.div
++          initial={{ opacity: 0, y: 10 }}
++          animate={{ opacity: 1, y: 0 }}
++          transition={{ duration: 0.6, delay: 0.75, ease }}
++          className="flex flex-wrap items-center justify-center gap-4 mt-9"
++        >
++          <Link href="/login" className="neon-btn inline-block px-7 py-3 rounded-full">Créer mon compte</Link>
++          <a href="#ecosysteme" className="btn-ghost px-6 py-3 rounded-full">Voir ce qu’il y a dedans</a>
++        </motion.div>
++      </motion.div>
++
++      <motion.div style={{ scale: videoScale, y: videoY }} className="max-w-6xl mx-auto mt-16 origin-top">
++        <Video name="hero" />
++      </motion.div>
++    </header>
++  )
++}
+diff --git a/components/landing/Manifesto.tsx b/components/landing/Manifesto.tsx
+new file mode 100644
+index 0000000..12e74e6
+--- /dev/null
++++ b/components/landing/Manifesto.tsx
+@@ -0,0 +1,45 @@
++'use client'
++import { useRef } from 'react'
++import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion'
++
++// Les mots précédés de * s'allument en rose
++const TEXT =
++  'Pas de régime miracle. Pas de programme copié-collé. On construit avec toi une *façon *de *vivre : bouger avec intention, manger avec plaisir, récupérer sans culpabilité, apprendre chaque jour. Le calme d’une forêt, *l’énergie *d’un *néon.'
++
++function Word({ word, progress, range, hot }: { word: string; progress: MotionValue<number>; range: [number, number]; hot: boolean }) {
++  const opacity = useTransform(progress, range, [0.14, 1])
++  return (
++    <motion.span style={{ opacity }} className={hot ? 'neon-text' : 'text-cream'}>
++      {word}{' '}
++    </motion.span>
++  )
++}
++
++export default function Manifesto() {
++  const ref = useRef<HTMLElement>(null)
++  const reduce = useReducedMotion()
++  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
++  const words = TEXT.split(' ')
++
++  return (
++    <section ref={ref} aria-label="Notre état d’esprit" className={reduce ? 'py-32' : 'relative h-[220vh]'}>
++      <div className={reduce ? '' : 'sticky top-0 h-screen flex items-center'}>
++        <div className="max-w-5xl mx-auto px-5">
++          <p className="section-label mb-6">Le mindset</p>
++          <p className="font-display text-4xl md:text-7xl leading-[1.02] tracking-wide text-balance">
++            {words.map((raw, i) => {
++              const hot = raw.startsWith('*')
++              const word = raw.replace('*', '')
++              const start = (i / words.length) * 0.85
++              return reduce ? (
++                <span key={i} className={hot ? 'neon-text' : 'text-cream'}>{word} </span>
++              ) : (
++                <Word key={i} word={word} hot={hot} progress={scrollYProgress} range={[start, start + 0.08]} />
++              )
++            })}
++          </p>
++        </div>
++      </div>
++    </section>
++  )
++}
+diff --git a/components/landing/Marquee.tsx b/components/landing/Marquee.tsx
+new file mode 100644
+index 0000000..6ae7617
+--- /dev/null
++++ b/components/landing/Marquee.tsx
+@@ -0,0 +1,34 @@
++'use client'
++import { motion, useReducedMotion } from 'framer-motion'
++import { cn } from './cn'
++
++const ITEMS = ['Programmes', 'Roadmaps', 'Timer', 'Actu du jour', 'Messagerie', 'Nutrition', 'Mental', 'Sport']
++
++function Row({ reverse, className, itemClass }: { reverse?: boolean; className: string; itemClass: string }) {
++  const reduce = useReducedMotion()
++  return (
++    <div className={cn('flex overflow-hidden py-4', className)}>
++      <motion.div
++        className="flex shrink-0"
++        animate={reduce ? undefined : { x: reverse ? ['-50%', '0%'] : ['0%', '-50%'] }}
++        transition={{ duration: 32, repeat: Infinity, ease: 'linear' }}
++      >
++        {[...ITEMS, ...ITEMS].map((item, i) => (
++          <span key={i} className={cn('font-display text-4xl md:text-6xl tracking-wide whitespace-nowrap flex items-center gap-8 pr-8', itemClass)}>
++            {item}
++            <span className="w-3 h-3 rotate-45 bg-current opacity-60" />
++          </span>
++        ))}
++      </motion.div>
++    </div>
++  )
++}
++
++export default function Marquee() {
++  return (
++    <div aria-hidden className="relative py-20 overflow-hidden">
++      <Row className="bg-pop -rotate-3 scale-110 shadow-[0_0_60px_-10px_#FF1F8F]" itemClass="text-forest" />
++      <Row reverse className="rotate-2 scale-110 -mt-4 bg-forest/80 backdrop-blur-md border-y border-accent/20" itemClass="text-cream/80" />
++    </div>
++  )
++}
+diff --git a/components/landing/Programmes.tsx b/components/landing/Programmes.tsx
+new file mode 100644
+index 0000000..a06e921
+--- /dev/null
++++ b/components/landing/Programmes.tsx
+@@ -0,0 +1,84 @@
++'use client'
++import Link from 'next/link'
++import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
++import type { Product } from '@/lib/types'
++import { formatPrice } from '@/lib/types'
++import { ease } from './Video'
++
++const cardClass =
++  'relative flex flex-col h-full rounded-3xl border border-accent/15 bg-forest/70 backdrop-blur-xl p-7 transition-[border-color,box-shadow] duration-300 hover:border-pop hover:shadow-[0_0_12px_#FF1F8F,0_0_45px_-5px_#FF1F8F,inset_0_0_25px_-12px_#FF1F8F]'
++
++function TiltCard({ href, index, children }: { href: string; index: number; children: React.ReactNode }) {
++  const reduce = useReducedMotion()
++  const mx = useMotionValue(0)
++  const my = useMotionValue(0)
++  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [7, -7]), { stiffness: 200, damping: 20 })
++  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-7, 7]), { stiffness: 200, damping: 20 })
++
++  return (
++    <motion.div
++      initial={{ opacity: 0, y: 60, rotate: index % 2 ? 2 : -2 }}
++      whileInView={{ opacity: 1, y: 0, rotate: 0 }}
++      viewport={{ once: true, amount: 0.3 }}
++      transition={{ duration: 0.8, delay: index * 0.1, ease }}
++      style={reduce ? undefined : { rotateX, rotateY, transformPerspective: 900 }}
++      onMouseMove={e => {
++        const r = e.currentTarget.getBoundingClientRect()
++        mx.set((e.clientX - r.left) / r.width - 0.5)
++        my.set((e.clientY - r.top) / r.height - 0.5)
++      }}
++      onMouseLeave={() => { mx.set(0); my.set(0) }}
++    >
++      <Link href={href} className={cardClass}>{children}</Link>
++    </motion.div>
++  )
++}
++
++export default function Programmes({ programmes }: { programmes: Product[] }) {
++  return (
++    <section id="programmes" className="max-w-6xl mx-auto px-5 lg:px-16 py-28 scroll-mt-24">
++      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
++        <div>
++          <p className="section-label mb-3">Les programmes</p>
++          <h2 className="font-display text-5xl md:text-7xl text-cream leading-[0.9] text-balance">
++            Choisis ton <span className="neon-text">point de départ</span>
++          </h2>
++        </div>
++        <p className="text-mist leading-relaxed max-w-sm text-pretty">
++          Chaque programme est ensuite affiné avec ton coach. Tu commences là où tu en es, pas là où tu devrais être.
++        </p>
++      </div>
++
++      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
++        {programmes.map((p, i) => (
++          <TiltCard key={p.id} href="/login" index={i}>
++            <div className="flex items-start justify-between gap-4">
++              <p className="text-xs uppercase tracking-[0.2em] text-muted">Programme</p>
++              {p.badge && <span className="glass-pill text-accent text-xs px-3 py-0.5">{p.badge}</span>}
++            </div>
++            <h3 className="font-display text-4xl text-cream leading-none mt-6 text-balance">{p.name}</h3>
++            {p.description && <p className="text-sm text-mist leading-relaxed mt-4 line-clamp-3">{p.description}</p>}
++            <div className="flex items-end justify-between gap-4 mt-auto pt-8">
++              <div>
++                {p.original_price_cents && p.original_price_cents > p.price_cents && (
++                  <p className="text-xs text-muted line-through">{formatPrice(p.original_price_cents)}</p>
++                )}
++                <p className="neon-text font-display text-4xl leading-none">{formatPrice(p.price_cents)}</p>
++              </div>
++              <span className="text-sm text-accent">Découvrir →</span>
++            </div>
++          </TiltCard>
++        ))}
++
++        <TiltCard href="/rejoindre" index={programmes.length}>
++          <p className="text-xs uppercase tracking-[0.2em] text-muted">Sur mesure</p>
++          <h3 className="font-display text-4xl text-cream leading-none mt-6 text-balance">Un programme construit avec ton coach</h3>
++          <p className="text-sm text-mist leading-relaxed mt-4">
++            Tu remplis un questionnaire, on échange, et ton plan est conçu de zéro pour toi.
++          </p>
++          <span className="text-sm text-pop mt-auto pt-8">Faire une demande →</span>
++        </TiltCard>
++      </div>
++    </section>
++  )
++}
+diff --git a/components/landing/RoadmapIndex.tsx b/components/landing/RoadmapIndex.tsx
+new file mode 100644
+index 0000000..eb6072a
+--- /dev/null
++++ b/components/landing/RoadmapIndex.tsx
+@@ -0,0 +1,67 @@
++'use client'
++import Link from 'next/link'
++import { motion } from 'framer-motion'
++import { BLOCKS, blockOf } from '@/lib/roadmapBlocks'
++import type { Roadmap } from '@/lib/roadmaps'
++import { ease } from './Video'
++
++export default function RoadmapIndex({ roadmaps }: { roadmaps: Roadmap[] }) {
++  return (
++    <section id="roadmaps" className="max-w-6xl mx-auto px-5 lg:px-16 py-28 scroll-mt-24">
++      <div className="grid lg:grid-cols-[1fr_2fr] gap-12">
++        <div className="lg:sticky lg:top-32 self-start">
++          <p className="section-label mb-3">Les roadmaps</p>
++          <h2 className="font-display text-5xl md:text-7xl text-cream leading-[0.9] text-balance">
++            Plus qu’un corps.<br />
++            <span className="neon-text">Une vie.</span>
++          </h2>
++          <p className="text-mist leading-relaxed mt-5 max-w-sm text-pretty">
++            Parce que bien vivre, c’est aussi savoir cuisiner, se masser, jouer de la musique ou se couper les cheveux.
++            Chaque roadmap te guide étape par étape.
++          </p>
++          <Link href="/login" className="neon-btn inline-block px-6 py-2.5 rounded-full mt-8 text-sm">Débloquer les roadmaps</Link>
++        </div>
++
++        <div className="flex flex-col gap-12">
++          {BLOCKS.map(block => {
++            const items = roadmaps.filter(r => blockOf(r.slug) === block)
++            if (!items.length) return null
++            return (
++              <div key={block}>
++                <h3 className="text-xs uppercase tracking-[0.25em] text-muted mb-2">{block}</h3>
++                <ul className="border-t border-cream/10">
++                  {items.map((r, i) => (
++                    <motion.li
++                      key={r.slug}
++                      initial={{ opacity: 0, x: 40 }}
++                      whileInView={{ opacity: 1, x: 0 }}
++                      viewport={{ once: true, amount: 0.5 }}
++                      transition={{ duration: 0.6, delay: i * 0.06, ease }}
++                    >
++                      <Link
++                        href="/login"
++                        className="group relative grid grid-cols-[auto_1fr_auto] md:grid-cols-[auto_minmax(0,14rem)_1fr_auto] items-center gap-x-4 gap-y-1 py-5 border-b border-cream/10 overflow-hidden"
++                      >
++                        <span
++                          aria-hidden
++                          className="absolute inset-0 origin-left scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100 transition-transform duration-500 ease-out"
++                          style={{ background: `linear-gradient(90deg, ${r.color}40, transparent 80%)` }}
++                        />
++                        <span aria-hidden className="relative w-2.5 h-2.5 rounded-full" style={{ background: r.color, boxShadow: `0 0 12px ${r.color}` }} />
++                        <span className="relative font-display text-4xl md:text-5xl text-cream leading-none transition-transform duration-500 group-hover:translate-x-2">
++                          {r.title}
++                        </span>
++                        <span className="relative text-xs uppercase tracking-widest text-mist md:order-last">Niv. {r.level}</span>
++                        <span className="relative col-span-3 md:col-span-1 text-sm text-mist leading-relaxed md:pl-4">{r.description}</span>
++                      </Link>
++                    </motion.li>
++                  ))}
++                </ul>
++              </div>
++            )
++          })}
++        </div>
++      </div>
++    </section>
++  )
++}
+diff --git a/components/landing/Video.tsx b/components/landing/Video.tsx
+new file mode 100644
+index 0000000..a0a6cd9
+--- /dev/null
++++ b/components/landing/Video.tsx
+@@ -0,0 +1,34 @@
++'use client'
++import { useEffect, useRef, useState } from 'react'
++import { cn } from './cn'
++
++// Vidéo muette, lue quand elle est à l'écran. Fichier attendu : public/videos/<name>.mp4
++export function Video({ name, className }: { name: string; className?: string }) {
++  const ref = useRef<HTMLVideoElement>(null)
++  useEffect(() => {
++    const v = ref.current!
++    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause()), { threshold: 0.4 })
++    io.observe(v)
++    return () => io.disconnect()
++  }, [])
++  return (
++    <div className={cn('relative aspect-video rounded-3xl overflow-hidden border border-pop/70 bg-forest-mid shadow-[0_0_15px_#FF1F8F,0_0_70px_-10px_#FF1F8F]', className)}>
++      <span className="absolute inset-0 grid place-items-center text-sm text-mist">Vidéo à venir</span>
++      <video ref={ref} src={`/videos/${name}.mp4`} muted loop playsInline preload="metadata" className="relative w-full h-full object-cover" />
++    </div>
++  )
++}
++
++export function useMediaQuery(query: string) {
++  const [matches, setMatches] = useState(false)
++  useEffect(() => {
++    const mq = window.matchMedia(query)
++    const update = () => setMatches(mq.matches)
++    update()
++    mq.addEventListener('change', update)
++    return () => mq.removeEventListener('change', update)
++  }, [query])
++  return matches
++}
++
++export const ease = [0.2, 0.8, 0.2, 1] as const
+diff --git a/components/landing/cn.ts b/components/landing/cn.ts
+new file mode 100644
+index 0000000..fed2fe9
+--- /dev/null
++++ b/components/landing/cn.ts
+@@ -0,0 +1,6 @@
++import { clsx, type ClassValue } from 'clsx'
++import { twMerge } from 'tailwind-merge'
++
++export function cn(...inputs: ClassValue[]) {
++  return twMerge(clsx(inputs))
++}
