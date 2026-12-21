@@ -22,7 +22,7 @@ export default function NotificationsPanel({ notifications }: { notifications: N
         )}
         {notifications.map(notif => (
           <div key={notif.id} className={`glass-light p-3.5 flex items-start gap-3 ${!notif.sent ? 'border-accent/25' : ''}`}>
-            <div className="w-8 h-8 rounded-xl bg-white/5 border border-accent/15 flex items-center justify-center shrink-0" style={{ fontSize: '14px' }}>
+            <div className="w-8 h-8 rounded-xl bg-white/5 border border-[#28332B] flex items-center justify-center shrink-0" style={{ fontSize: '14px' }}>
               {ICONS[notif.type] ?? '📌'}
             </div>
             <div className="flex-1 min-w-0">

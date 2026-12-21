@@ -325,7 +325,7 @@ export default function InvitePage() {
       <main className="min-h-screen flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm animate-fade">
           <div className="text-center mb-8">
-            <h1 className="font-display text-3xl tracking-widest text-cream text-glow">
+            <h1 className="font-display text-3xl tracking-widest text-cream">
               THE <span className="text-accent">SMART</span> WAY
             </h1>
           </div>
@@ -349,7 +349,7 @@ export default function InvitePage() {
               </div>
             </div>
 
-            <div className="glass-light rounded-2xl px-4 py-3 border border-accent/15">
+            <div className="glass-light rounded-2xl px-4 py-3 border border-[#28332B]">
               <p className="text-xs text-accent uppercase tracking-wider mb-1">À retenir</p>
               <p className="text-xs text-dim leading-relaxed">
                 Connecte-toi sur <span className="text-cream">/login</span> avec ton email et ton mot de passe,
@@ -358,7 +358,7 @@ export default function InvitePage() {
             </div>
 
             <Link href="/login?view=login"
-              className="w-full py-3 rounded-2xl bg-accent text-black font-semibold text-sm text-center hover:opacity-90 transition">
+              className="w-full py-3 rounded-2xl bg-accent text-[#111713] font-semibold text-sm text-center hover:opacity-90 transition">
               Accéder à mon espace →
             </Link>
           </div>
@@ -386,7 +386,7 @@ export default function InvitePage() {
       <div className="w-full max-w-lg">
 
         <div className="text-center mb-8">
-          <h1 className="font-display text-3xl tracking-widest text-cream text-glow">
+          <h1 className="font-display text-3xl tracking-widest text-cream">
             THE <span className="text-accent">SMART</span> WAY
           </h1>
           <p className="text-muted text-sm mt-2">Création de ton espace personnel</p>
@@ -537,7 +537,7 @@ export default function InvitePage() {
                       return (
                         <button key={g.id} onClick={() => setGoal(g.id)}
                           className={`group relative h-[100px] rounded-2xl border overflow-hidden transition-all duration-300 ease-out backdrop-blur-md ${
-                            active ? 'border-accent bg-accent/10 shadow-[0_0_0_1px_rgba(123,175,110,0.35)]'
+                            active ? 'border-accent bg-accent/10'
                                    : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'}`}>
                           <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-all duration-300 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
                           <div className="absolute inset-0 flex items-center justify-center transition-all duration-300 ease-out opacity-100 group-hover:opacity-30 blur-0 group-hover:blur-[10px] scale-100 group-hover:scale-95">
@@ -653,7 +653,7 @@ export default function InvitePage() {
                   {error && <p className="text-red-400 text-sm mt-2">{error}</p>}
 
                   <button onClick={handleSubmit} disabled={loading}
-                    className="w-full py-3 rounded-2xl bg-accent text-black font-semibold mt-4 hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    className="w-full py-3 rounded-2xl bg-accent text-[#111713] font-semibold mt-4 hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed">
                     {loading
                       ? 'Création du compte...'
                       : <><span className="font-bold text-2xl">→</span> Créer mon compte 🎯</>}

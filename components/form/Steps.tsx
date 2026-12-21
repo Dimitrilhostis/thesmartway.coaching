@@ -190,7 +190,7 @@ export default function Steps() {
           </div>
         </div>
 
-        <div className="w-full max-w-sm glass rounded-2xl px-4 py-3 border border-accent/15 text-left">
+        <div className="w-full max-w-sm glass rounded-2xl px-4 py-3 border border-[#28332B] text-left">
           <p className="text-xs text-accent uppercase tracking-wider mb-1">À retenir</p>
           <p className="text-xs text-dim leading-relaxed">
             Ton compte est créé mais en attente d'activation par le coach. Tu recevras un email dès que ton accès est ouvert.
@@ -203,7 +203,7 @@ export default function Steps() {
         </div>
 
         <Link href="/login?view=login"
-          className="px-6 py-3 rounded-2xl bg-accent text-black font-semibold text-sm hover:opacity-90 transition">
+          className="px-6 py-3 rounded-2xl bg-accent text-[#111713] font-semibold text-sm hover:opacity-90 transition">
           Accéder à la connexion →
         </Link>
 
@@ -236,7 +236,7 @@ export default function Steps() {
           <button
             onClick={handleEmailGate}
             disabled={gateLoading || !form.email.trim()}
-            className="w-full py-3 rounded-2xl bg-accent text-black font-semibold hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            className="w-full py-3 rounded-2xl bg-accent text-[#111713] font-semibold hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed">
             {gateLoading ? 'Vérification...' : 'Continuer →'}
           </button>
         </div>
@@ -333,11 +333,11 @@ export default function Steps() {
                   return (
                     <button key={g.id} onClick={() => toggleGoal(g.id)}
                       className={`group relative h-[120px] rounded-2xl border overflow-hidden transition-all duration-300 ease-out backdrop-blur-md ${
-                        active ? 'border-accent bg-accent/10 shadow-[0_0_0_1px_rgba(123,175,110,0.35)]'
+                        active ? 'border-accent bg-accent/10'
                                : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'}`}>
                       {/* Badge de rang */}
                       {active && (
-                        <div className="absolute top-2 left-2 z-10 w-6 h-6 rounded-full bg-accent text-black text-xs font-bold flex items-center justify-center shadow">
+                        <div className="absolute top-2 left-2 z-10 w-6 h-6 rounded-full bg-accent text-[#111713] text-xs font-bold flex items-center justify-center shadow">
                           {rank + 1}
                         </div>
                       )}
@@ -414,7 +414,7 @@ export default function Steps() {
               {error && <p className="text-red-400 text-sm mt-2">{error}</p>}
 
               <button onClick={handleSubmit} disabled={loading}
-                className="w-full py-3 rounded-2xl bg-accent text-black font-semibold mt-4 hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                className="w-full py-3 rounded-2xl bg-accent text-[#111713] font-semibold mt-4 hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed">
                 {loading
                   ? 'Envoi en cours...'
                   : <><span className="font-bold text-2xl">→</span> Envoyer au coach</>}

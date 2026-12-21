@@ -30,7 +30,7 @@ export function Field(props: React.InputHTMLAttributes<HTMLInputElement>) {
   
           focus:bg-white/[0.06]
           focus:border-accent/40
-          focus:shadow-[0_0_0_1px_rgba(123,175,110,0.25)]
+          focus:shadow-none
         "
       />
     )
@@ -77,7 +77,7 @@ export function Field(props: React.InputHTMLAttributes<HTMLInputElement>) {
   
           focus:bg-white/[0.06]
           focus:border-accent/40
-          focus:shadow-[0_0_0_1px_rgba(123,175,110,0.25)]
+          focus:shadow-none
         "
       />
     )
@@ -111,7 +111,7 @@ export function Field(props: React.InputHTMLAttributes<HTMLInputElement>) {
     return (
       <option
         {...props}
-        className="bg-[#07140f] text-dim hover:bg-dim hover:text-cream"
+        className="bg-[#0D110E] text-dim hover:bg-dim hover:text-cream"
       >
         {children}
       </option>

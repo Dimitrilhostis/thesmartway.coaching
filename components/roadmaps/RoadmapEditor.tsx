@@ -60,14 +60,14 @@ export default function RoadmapEditor({ slug, initialData }: Props) {
       <Excalidraw
         initialData={initialData ?? undefined}
         excalidrawAPI={(api) => { excalidrawAPI.current = api; }}
-        theme="light"
+        theme="dark"
       />
 
       {/* Bouton sortir */}
       <div style={{ position: "fixed", bottom: 12, left: 12, zIndex: 1000 }}>
         <Link
           href="/admin/roadmaps"
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white/90 text-gray-700 hover:bg-white shadow-md transition-all"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[#111713]/90 text-cream border border-[#28332B] hover:bg-[#202A22] shadow-md transition-all"
         >
           <ArrowLeft size={13} />
           Sortir
@@ -80,7 +80,7 @@ export default function RoadmapEditor({ slug, initialData }: Props) {
           onClick={save}
           disabled={saving}
           className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium shadow-md transition-all ${
-            saved ? "bg-green-100 text-green-700" : "bg-white/90 text-gray-700 hover:bg-white"
+            saved ? "bg-[#C88A84] text-[#111713]" : "bg-[#111713]/90 text-cream border border-[#28332B] hover:bg-[#202A22]"
           }`}
         >
           {saved ? <Check size={13} /> : <Save size={13} />}

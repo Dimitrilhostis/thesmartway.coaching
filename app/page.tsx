@@ -93,12 +93,6 @@ export default async function HomePage() {
 
       {/* Hero */}
       <section className="relative max-w-4xl mx-auto px-6 pt-28 pb-20 text-center overflow-hidden">
-        {/* Focused spotlight glow */}
-        <div
-          className="absolute inset-x-0 top-0 h-[520px] pointer-events-none"
-          style={{ background: "radial-gradient(ellipse 70% 55% at 50% 10%, rgba(74,222,128,0.11) 0%, transparent 65%)" }}
-        />
-
         <div className="relative">
           <div className="inline-flex items-center gap-2 border border-accent/20 bg-accent/8 text-accent text-xs uppercase tracking-widest px-4 py-1.5 rounded-full mb-8">
             Coaching • Nutrition 
@@ -107,7 +101,7 @@ export default async function HomePage() {
           <h1 className="font-display text-7xl md:text-9xl leading-none tracking-wide mb-6">
             TRANSFORME
             <br />
-            TON <span className="text-accent text-glow">CORPS,</span>
+            TON <span className="text-accent">CORPS,</span>
             <br />
             TRANSFORME
             <br />
@@ -137,7 +131,7 @@ export default async function HomePage() {
             { value: '100%', label: 'Objectifs atteints' },
           ].map((s) => (
             <div key={s.label} className="text-center">
-              <p className="font-display text-5xl text-accent text-glow">{s.value}</p>
+              <p className="font-display text-5xl text-accent">{s.value}</p>
               <p className="section-label mt-2">{s.label}</p>
             </div>
           ))}
@@ -241,7 +235,7 @@ export default async function HomePage() {
           {[
             { name: 'Sarah B', result: '−10 kg en 3 mois', quote: '"Un coaching exceptionnel, les résultats sont là et je me sens revivre."' },
           ].map((t) => (
-            <div key={t.name} className="card p-5 rounded-2xl border border-border" style={{ borderTopColor: 'rgba(74,222,128,0.5)', borderTopWidth: 2 }}>
+            <div key={t.name} className="card p-5 rounded-2xl border border-border" style={{ borderTopColor: '#28332B', borderTopWidth: 2 }}>
               <p className="text-sm font-semibold text-cream">{t.name}</p>
               <p className="text-xs text-accent mt-0.5 mb-3 font-medium">{t.result}</p>
               <p className="text-xs text-muted leading-relaxed italic">{t.quote}</p>

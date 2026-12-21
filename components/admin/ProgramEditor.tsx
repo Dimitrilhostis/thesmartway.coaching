@@ -304,7 +304,7 @@ export default function ProgramEditor({ clientId, clientName, existingProgram, o
         <div className="flex flex-col gap-1.5 lg:col-span-2">
           <label className="text-xs text-dim uppercase tracking-wider">Nom de la phase</label>
           <input type="text" value={phaseName} onChange={e => setPhaseName(e.target.value)} placeholder="Prise de masse, Sèche…"
-            className="bg-transparent border border-accent/15 rounded-xl px-3 py-2.5 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors" />
+            className="bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors" />
         </div>
 
         {/* Toggle mode */}
@@ -325,7 +325,7 @@ export default function ProgramEditor({ clientId, clientName, existingProgram, o
         <div className="flex flex-col gap-1.5">
           <label className="text-xs text-dim uppercase tracking-wider">Date de départ</label>
           <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
-            className="bg-transparent border border-accent/15 rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors" />
+            className="bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors" />
           <span className="text-xs text-dim">Vide = brouillon</span>
         </div>
       </div>
@@ -337,7 +337,7 @@ export default function ProgramEditor({ clientId, clientName, existingProgram, o
             <div className="flex flex-col gap-1.5">
               <label className="text-xs text-dim uppercase tracking-wider">Durée (semaines)</label>
               <input type="number" value={weekCount} min={1} max={52} onChange={e => setWeekCount(Number(e.target.value))}
-                className="w-32 bg-transparent border border-accent/15 rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors" />
+                className="w-32 bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors" />
             </div>
             <div className="flex items-center gap-3 text-xs text-dim mt-5">
               <span className="flex items-center gap-1.5"><Dumbbell size={12} className="text-accent" /> Entraînement</span>
@@ -421,7 +421,7 @@ export default function ProgramEditor({ clientId, clientName, existingProgram, o
           })}
 
           <button onClick={addFullWeek}
-            className="w-full rounded-xl border border-dashed border-accent/15 py-3 text-xs text-dim hover:text-accent hover:border-accent/30 transition flex items-center justify-center gap-2">
+            className="w-full rounded-xl border border-dashed border-[#28332B] py-3 text-xs text-dim hover:text-accent hover:border-accent/30 transition flex items-center justify-center gap-2">
             <Plus size={12} /> Ajouter une semaine complète
           </button>
 

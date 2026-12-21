@@ -13,13 +13,13 @@ export default function RoadmapIndex({ roadmaps }: { roadmaps: Roadmap[] }) {
           <p className="section-label mb-3">Les roadmaps</p>
           <h2 className="font-display text-5xl md:text-7xl text-cream leading-[0.9] text-balance">
             Plus qu’un corps.<br />
-            <span className="neon-text">Une vie.</span>
+            <span className="text-accent">Une vie.</span>
           </h2>
           <p className="text-mist leading-relaxed mt-5 max-w-sm text-pretty">
             Parce que bien vivre, c’est aussi savoir cuisiner, se masser, jouer de la musique ou se couper les cheveux.
             Chaque roadmap te guide étape par étape.
           </p>
-          <Link href="/login" className="neon-btn inline-block px-6 py-2.5 rounded-full mt-8 text-sm">Débloquer les roadmaps</Link>
+          <Link href="/login" className="btn-primary inline-block px-6 py-2.5 rounded-full mt-8 text-sm">Débloquer les roadmaps</Link>
         </div>
 
         <div className="flex flex-col gap-12">
@@ -47,7 +47,7 @@ export default function RoadmapIndex({ roadmaps }: { roadmaps: Roadmap[] }) {
                           className="absolute inset-0 origin-left scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100 transition-transform duration-500 ease-out"
                           style={{ background: `linear-gradient(90deg, ${r.color}40, transparent 80%)` }}
                         />
-                        <span aria-hidden className="relative w-2.5 h-2.5 rounded-full" style={{ background: r.color, boxShadow: `0 0 12px ${r.color}` }} />
+                        <span aria-hidden className="relative w-2.5 h-2.5 rounded-full" style={{ background: r.color }} />
                         <span className="relative font-display text-4xl md:text-5xl text-cream leading-none transition-transform duration-500 group-hover:translate-x-2">
                           {r.title}
                         </span>

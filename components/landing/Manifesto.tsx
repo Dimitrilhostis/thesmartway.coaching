@@ -2,14 +2,14 @@
 import { useRef } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 
-// Les mots précédés de * s'allument en rose
+// Les mots précédés de * sont mis en valeur.
 const TEXT =
   'Pas de régime miracle. Pas de programme copié-collé. On construit avec toi une *façon *de *vivre : bouger avec intention, manger avec plaisir, récupérer sans culpabilité, apprendre chaque jour. Le calme d’une forêt, *l’énergie *d’un *néon.'
 
 function Word({ word, progress, range, hot }: { word: string; progress: MotionValue<number>; range: [number, number]; hot: boolean }) {
   const opacity = useTransform(progress, range, [0.14, 1])
   return (
-    <motion.span style={{ opacity }} className={hot ? 'neon-text' : 'text-cream'}>
+    <motion.span style={{ opacity }} className={hot ? 'text-accent' : 'text-cream'}>
       {word}{' '}
     </motion.span>
   )
@@ -32,7 +32,7 @@ export default function Manifesto() {
               const word = raw.replace('*', '')
               const start = (i / words.length) * 0.85
               return reduce ? (
-                <span key={i} className={hot ? 'neon-text' : 'text-cream'}>{word} </span>
+                <span key={i} className={hot ? 'text-accent' : 'text-cream'}>{word} </span>
               ) : (
                 <Word key={i} word={word} hot={hot} progress={scrollYProgress} range={[start, start + 0.08]} />
               )

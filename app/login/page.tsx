@@ -72,7 +72,7 @@ function LoginContent() {
       <div className="w-full max-w-sm">
 
         <div className="text-center mb-8">
-          <h1 className="font-display text-4xl tracking-widest text-cream text-glow">
+          <h1 className="font-display text-4xl tracking-widest text-cream">
             THE <span className="text-accent">SMART</span> WAY
           </h1>
           <p className="text-muted text-sm mt-2">Coaching fitness & nutrition</p>

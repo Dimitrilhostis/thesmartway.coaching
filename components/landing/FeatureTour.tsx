@@ -57,7 +57,7 @@ function Panel({ f, horizontal }: { f: (typeof FEATURES)[number]; horizontal: bo
   const content = (
     <div className="grid lg:grid-cols-[1fr_1.25fr] gap-8 lg:gap-14 items-center max-w-6xl mx-auto w-full">
       <div>
-        <p className="neon-text text-xs uppercase tracking-[0.25em] mb-4">{f.kicker}</p>
+        <p className="text-accent text-xs uppercase tracking-[0.25em] mb-4">{f.kicker}</p>
         <h3 className="font-display text-5xl md:text-7xl leading-[0.9] text-cream text-balance">{f.title}</h3>
         <p className="text-mist leading-relaxed mt-5 max-w-md text-pretty">{f.desc}</p>
         <ul className="mt-6 flex flex-col gap-2.5">
@@ -85,7 +85,7 @@ function Panel({ f, horizontal }: { f: (typeof FEATURES)[number]; horizontal: bo
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.8, ease }}
-      className="rounded-3xl border border-accent/15 bg-forest/60 backdrop-blur-xl p-6"
+      className="rounded-3xl border border-[#28332B] bg-forest/60 backdrop-blur-xl p-6"
     >
       {content}
     </motion.div>
@@ -136,7 +136,7 @@ export default function FeatureTour() {
           </motion.div>
           <div className="max-w-6xl mx-auto w-full px-16">
             <div className="h-px bg-cream/10 relative">
-              <motion.div style={{ scaleX: bar }} className="absolute inset-0 origin-left bg-pop shadow-[0_0_12px_#FF1F8F]" />
+              <motion.div style={{ scaleX: bar }} className="absolute inset-0 origin-left bg-pop" />
             </div>
             <div className="flex justify-between mt-4">
               {FEATURES.map((f, i) => (

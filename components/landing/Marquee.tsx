@@ -27,7 +27,7 @@ function Row({ reverse, className, itemClass }: { reverse?: boolean; className: 
 export default function Marquee() {
   return (
     <div aria-hidden className="relative py-20 overflow-hidden">
-      <Row className="bg-pop -rotate-3 scale-110 shadow-[0_0_60px_-10px_#FF1F8F]" itemClass="text-forest" />
+      <Row className="bg-[#28332B] -rotate-3 scale-110" itemClass="text-cream" />
       <Row reverse className="rotate-2 scale-110 -mt-4 bg-forest/80 backdrop-blur-md border-y border-accent/20" itemClass="text-cream/80" />
     </div>
   )

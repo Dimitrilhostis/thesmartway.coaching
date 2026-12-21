@@ -6,13 +6,7 @@ import { Suspense } from 'react'
 
 export default function RejoindrePage() {
   return (
-    <main className="relative min-h-screen flex flex-col justify-center px-4 bg-[#07140f] text-cream overflow-hidden">
-
-      {/* BACKGROUND */}
-      <div className="absolute inset-0">
-        <div className="absolute top-[-200px] left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-accent/10 blur-[120px] rounded-full" />
-        <div className="absolute bottom-[-250px] right-[-100px] w-[500px] h-[500px] bg-white/5 blur-[120px] rounded-full" />
-      </div>
+    <main className="relative min-h-screen flex flex-col justify-center px-4 bg-[#0D110E] text-cream overflow-hidden">
 
       {/* WRAPPER FLEX CENTRÉ */}
       <div className="relative w-full max-w-3xl mx-auto flex flex-col">
@@ -41,9 +35,9 @@ export default function RejoindrePage() {
           <div className="
             w-full
             rounded-[34px]
-            border border-white/10
-            bg-white/[0.03]
-            backdrop-blur-xl
+            border border-[#28332B]
+            bg-[#111713]/75
+            backdrop-blur-[12px]
             shadow-[0_20px_80px_rgba(0,0,0,0.4)]
             p-5 md:p-7
           ">

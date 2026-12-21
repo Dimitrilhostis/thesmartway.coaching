@@ -22,12 +22,12 @@ export default function Landing({ roadmaps, programmes }: { roadmaps: Roadmap[];
       <motion.div
         aria-hidden
         style={{ scale: bgScale }}
-        className="fixed inset-0 -z-10 bg-cover bg-center [background-image:linear-gradient(rgba(14,19,14,.7),rgba(14,19,14,.9)),url(/hero-bg-web.jpg)]"
+        className="fixed inset-0 -z-10 bg-cover bg-center [background-image:linear-gradient(rgba(13,17,14,.72),rgba(13,17,14,.92)),url(/hero-bg-web.jpg)]"
       />
       <motion.div aria-hidden style={{ opacity: veil }} className="fixed inset-0 -z-10 bg-forest" />
 
       <nav className="sticky top-[calc(env(safe-area-inset-top)+12px)] z-50 mt-3 mx-4">
-        <div className="max-w-5xl mx-auto h-14 pl-6 pr-2 flex items-center justify-between rounded-full border border-accent/15 bg-forest/60 backdrop-blur-xl shadow-lg shadow-black/30">
+        <div className="max-w-5xl mx-auto h-14 pl-6 pr-2 flex items-center justify-between rounded-full border border-[#28332B] bg-forest/60 backdrop-blur-xl shadow-lg shadow-black/30">
           <a href="#top" className="font-display text-xl text-cream">THE <span className="text-accent">SMART</span> WAY</a>
           <Link href="/login?view=login" className="btn-ghost px-4 py-2 rounded-full text-sm">Se connecter</Link>
         </div>

@@ -12,7 +12,7 @@ export function Video({ name, className }: { name: string; className?: string })
     return () => io.disconnect()
   }, [])
   return (
-    <div className={cn('relative aspect-video rounded-3xl overflow-hidden border border-pop/70 bg-forest-mid shadow-[0_0_15px_#FF1F8F,0_0_70px_-10px_#FF1F8F]', className)}>
+    <div className={cn('relative aspect-video rounded-3xl overflow-hidden border border-[#28332B] bg-forest-mid', className)}>
       <span className="absolute inset-0 grid place-items-center text-sm text-mist">Vidéo à venir</span>
       <video ref={ref} src={`/videos/${name}.mp4`} muted loop playsInline preload="metadata" className="relative w-full h-full object-cover" />
     </div>

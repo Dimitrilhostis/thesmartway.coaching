@@ -6,7 +6,7 @@ import { formatPrice } from '@/lib/types'
 import { ease } from './Video'
 
 const cardClass =
-  'relative flex flex-col h-full rounded-3xl border border-accent/15 bg-forest/70 backdrop-blur-xl p-7 transition-[border-color,box-shadow] duration-300 hover:border-pop hover:shadow-[0_0_12px_#FF1F8F,0_0_45px_-5px_#FF1F8F,inset_0_0_25px_-12px_#FF1F8F]'
+  'relative flex flex-col h-full rounded-3xl border border-[#28332B] bg-forest/70 backdrop-blur-xl p-7 transition-colors duration-300 hover:border-accent'
 
 function TiltCard({ href, index, children }: { href: string; index: number; children: React.ReactNode }) {
   const reduce = useReducedMotion()
@@ -41,7 +41,7 @@ export default function Programmes({ programmes }: { programmes: Product[] }) {
         <div>
           <p className="section-label mb-3">Les programmes</p>
           <h2 className="font-display text-5xl md:text-7xl text-cream leading-[0.9] text-balance">
-            Choisis ton <span className="neon-text">point de départ</span>
+            Choisis ton <span className="text-accent">point de départ</span>
           </h2>
         </div>
         <p className="text-mist leading-relaxed max-w-sm text-pretty">
@@ -63,7 +63,7 @@ export default function Programmes({ programmes }: { programmes: Product[] }) {
                 {p.original_price_cents && p.original_price_cents > p.price_cents && (
                   <p className="text-xs text-muted line-through">{formatPrice(p.original_price_cents)}</p>
                 )}
-                <p className="neon-text font-display text-4xl leading-none">{formatPrice(p.price_cents)}</p>
+                <p className="text-accent font-display text-4xl leading-none">{formatPrice(p.price_cents)}</p>
               </div>
               <span className="text-sm text-accent">Découvrir →</span>
             </div>
@@ -76,7 +76,7 @@ export default function Programmes({ programmes }: { programmes: Product[] }) {
           <p className="text-sm text-mist leading-relaxed mt-4">
             Tu remplis un questionnaire, on échange, et ton plan est conçu de zéro pour toi.
           </p>
-          <span className="text-sm text-pop mt-auto pt-8">Faire une demande →</span>
+          <span className="text-sm text-accent mt-auto pt-8">Faire une demande →</span>
         </TiltCard>
       </div>
     </section>

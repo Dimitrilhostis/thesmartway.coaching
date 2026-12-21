@@ -15,7 +15,7 @@ function RotatingWord() {
     return () => clearInterval(id)
   }, [reduce])
   return (
-    <span className="relative inline-grid overflow-hidden text-pop font-semibold">
+    <span className="relative inline-grid overflow-hidden text-accent font-semibold">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={WORDS[i]}
@@ -64,13 +64,13 @@ export default function Hero() {
           transition={{ duration: 0.6, ease }}
           className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-forest/50 backdrop-blur-md px-4 py-1.5 text-xs uppercase tracking-[0.2em] text-mist"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-pop shadow-[0_0_10px_#FF1F8F]" aria-hidden />
+          <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden />
           Coaching <RotatingWord />
         </motion.p>
 
         <h1 className="font-display text-[18vw] md:text-[10rem] leading-[0.85] tracking-wide text-cream mt-8">
           <Line delay={0.1}>Pas plus dur.</Line>
-          <Line delay={0.25} className="neon-text">Plus malin.</Line>
+          <Line delay={0.25} className="text-accent">Plus malin.</Line>
         </h1>
 
         <motion.p
@@ -89,7 +89,7 @@ export default function Hero() {
           transition={{ duration: 0.6, delay: 0.75, ease }}
           className="flex flex-wrap items-center justify-center gap-4 mt-9"
         >
-          <Link href="/login" className="neon-btn inline-block px-7 py-3 rounded-full">Créer mon compte</Link>
+          <Link href="/login" className="btn-primary inline-block px-7 py-3 rounded-full">Créer mon compte</Link>
           <a href="#ecosysteme" className="btn-ghost px-6 py-3 rounded-full">Voir ce qu’il y a dedans</a>
         </motion.div>
       </motion.div>

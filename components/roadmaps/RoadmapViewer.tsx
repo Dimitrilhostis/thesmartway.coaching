@@ -36,9 +36,9 @@ const STATUS_LABELS: Record<RoadmapStatus, string> = {
 };
 
 const STATUS_STYLES: Record<RoadmapStatus, { bg: string; text: string; dot: string }> = {
-  done:          { bg: "rgba(123,175,110,0.12)", text: "#7BAF6E", dot: "#7BAF6E" },
-  "in-progress": { bg: "rgba(129,140,248,0.15)", text: "#818CF8", dot: "#818CF8" },
-  todo:          { bg: "rgba(255,255,255,0.06)",  text: "#5A6E56", dot: "#5A6E56" },
+  done:          { bg: "rgba(142,150,140,0.12)", text: "#8E968C", dot: "#8E968C" },
+  "in-progress": { bg: "rgba(200,138,132,0.15)", text: "#C88A84", dot: "#C88A84" },
+  todo:          { bg: "rgba(236,234,228,0.04)", text: "#626A61", dot: "#626A61" },
 };
 
 interface TooltipState {
@@ -97,7 +97,7 @@ export default function RoadmapViewer({ data }: { data: RoadmapData }) {
             <span className="text-muted text-xs">Terminés</span>
           </div>
           <div className="flex items-center gap-2 text-sm">
-            <span className="text-lg font-semibold" style={{ color: "#818CF8" }}>{inProgressItems}</span>
+            <span className="text-lg font-semibold" style={{ color: "#C88A84" }}>{inProgressItems}</span>
             <span className="text-muted text-xs">En cours</span>
           </div>
         </div>
@@ -109,9 +109,9 @@ export default function RoadmapViewer({ data }: { data: RoadmapData }) {
           onClick={() => setActiveCategory(null)}
           className="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all duration-150"
           style={{
-            borderColor: activeCategory === null ? data.color : "rgba(123,175,110,0.2)",
+            borderColor: activeCategory === null ? data.color : "#28332B",
             background: activeCategory === null ? data.color + "22" : "rgba(255,255,255,0.04)",
-            color: activeCategory === null ? data.color : "#5A6E56",
+            color: activeCategory === null ? data.color : "#8E968C",
           }}
         >
           Tout
@@ -122,9 +122,9 @@ export default function RoadmapViewer({ data }: { data: RoadmapData }) {
             onClick={() => setActiveCategory(cat.id === activeCategory ? null : cat.id)}
             className="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all duration-150"
             style={{
-              borderColor: activeCategory === cat.id ? cat.color : "rgba(123,175,110,0.2)",
+              borderColor: activeCategory === cat.id ? cat.color : "#28332B",
               background: activeCategory === cat.id ? cat.color + "22" : "rgba(255,255,255,0.04)",
-              color: activeCategory === cat.id ? cat.color : "#5A6E56",
+              color: activeCategory === cat.id ? cat.color : "#8E968C",
             }}
           >
             {cat.label}
@@ -144,7 +144,7 @@ export default function RoadmapViewer({ data }: { data: RoadmapData }) {
                 left: `${(i / quarters.length) * 100}%`,
                 fontSize: 11,
                 fontWeight: 600,
-                color: "#5A6E56",
+                color: "#626A61",
                 textTransform: "uppercase",
                 letterSpacing: ".06em",
               }}
@@ -199,7 +199,7 @@ export default function RoadmapViewer({ data }: { data: RoadmapData }) {
                   <div
                     className="text-xs font-medium pr-2"
                     style={{
-                      color: item.status === "todo" ? "#5A6E56" : "#B8C9B0",
+                      color: item.status === "todo" ? "#626A61" : "#8E968C",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
@@ -246,9 +246,9 @@ export default function RoadmapViewer({ data }: { data: RoadmapData }) {
                         fontWeight: 600,
                         color:
                           item.status === "done"
-                            ? "#fff"
+                            ? "#ECEAE4"
                             : item.status === "in-progress"
-                            ? "#fff"
+                            ? "#ECEAE4"
                             : cat.color + "CC",
                         cursor: "default",
                         overflow: "hidden",
@@ -293,9 +293,9 @@ export default function RoadmapViewer({ data }: { data: RoadmapData }) {
             position: "fixed",
             left: tooltip.x,
             top: tooltip.y,
-            background: "rgba(13,22,13,0.92)",
-            border: "1px solid rgba(123,175,110,0.2)",
-            color: "#EDF0E8",
+            background: "rgba(13,17,14,0.92)",
+            border: "1px solid #28332B",
+            color: "#ECEAE4",
             borderRadius: 10,
             padding: "8px 12px",
             fontSize: 12,
@@ -307,11 +307,11 @@ export default function RoadmapViewer({ data }: { data: RoadmapData }) {
             lineHeight: 1.5,
           }}
         >
-          <div style={{ fontWeight: 700, marginBottom: 2, color: "#EDF0E8" }}>{tooltip.item.label}</div>
+          <div style={{ fontWeight: 700, marginBottom: 2, color: "#ECEAE4" }}>{tooltip.item.label}</div>
           {tooltip.item.description && (
-            <div style={{ color: "#8FA888" }}>{tooltip.item.description}</div>
+            <div style={{ color: "#8E968C" }}>{tooltip.item.description}</div>
           )}
-          <div style={{ color: "#5A6E56", marginTop: 4, fontSize: 11 }}>{tooltip.item.quarter}</div>
+          <div style={{ color: "#626A61", marginTop: 4, fontSize: 11 }}>{tooltip.item.quarter}</div>
         </div>
       )}
     </div>

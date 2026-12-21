@@ -506,7 +506,7 @@ export default function ProgramEditor({
             value={phaseName}
             onChange={e => setPhaseName(e.target.value)}
             placeholder="Prise de masse, Sèche…"
-            className="bg-transparent border border-accent/15 rounded-xl px-3 py-2.5 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors"
+            className="bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors"
           />
         </div>
 
@@ -520,7 +520,7 @@ export default function ProgramEditor({
             min={1}
             max={52}
             onChange={e => setWeekCount(Number(e.target.value))}
-            className="bg-transparent border border-accent/15 rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors"
+            className="bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors"
           />
         </div>
 
@@ -532,7 +532,7 @@ export default function ProgramEditor({
             type="date"
             value={startDate}
             onChange={e => setStartDate(e.target.value)}
-            className="bg-transparent border border-accent/15 rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors"
+            className="bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors"
           />
           <span className="text-xs text-dim">Laisser vide = brouillon</span>
         </div>

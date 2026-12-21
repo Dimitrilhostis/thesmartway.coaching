@@ -108,7 +108,7 @@ export async function POST(req: Request) {
         <td style="padding:8px 0;border-bottom:1px solid #eee">${esc(p.name)}</td>
         <td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right">
           ${p.file_url
-            ? `<a href="${esc(p.file_url)}" style="color:#4a7c59;font-size:13px">Télécharger</a>`
+            ? `<a href="${esc(p.file_url)}" style="color:#C88A84;font-size:13px">Télécharger</a>`
             : '<span style="color:#999;font-size:13px">Disponible dans votre espace</span>'
           }
         </td>

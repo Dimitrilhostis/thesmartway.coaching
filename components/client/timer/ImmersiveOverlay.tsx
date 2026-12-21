@@ -51,53 +51,45 @@ export default function ImmersiveOverlay({
 
   const themeStyles = {
     dark: {
-      shell: 'bg-[#0f1713] text-sage-light',
+      shell: 'bg-[#0D110E] text-cream',
       panel:
         'bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.03),transparent_45%)]',
       blur: 'backdrop-blur-[12px]',
       vignette:
         'bg-[radial-gradient(circle,transparent_38%,rgba(0,0,0,0.52)_100%)]',
 
-      mainText: 'text-sage-light',
-      softText: 'text-sage-light/75',
+      mainText: 'text-cream',
+      softText: 'text-mist',
 
-      badge: 'border-sage-light/20 bg-sage-light/10 text-sage-light',
-      badgeSoft: 'border-white/10 bg-white/5 text-sage-light/75',
-
-      glowPrimary: 'bg-sage-light/18',
-      glowSecondary: 'bg-sage-light/10',
+      badge: 'border-accent/20 bg-accent/10 text-accent',
+      badgeSoft: 'border-white/10 bg-white/5 text-mist',
 
       progressTrack: 'bg-white/8 ring-1 ring-white/6',
-      progressBar:
-        'bg-sage-light shadow-[0_0_24px_rgba(92,125,82,0.35)]',
+      progressBar: 'bg-accent',
 
       button:
-        'border border-sage-light bg-sage-light/10 text-sage-light hover:bg-sage-light/16',
+        'border border-accent bg-accent/10 text-accent hover:bg-accent/15',
     },
 
     light: {
-      shell: 'bg-[#f6f3ea] text-emerald-700',
+      shell: 'bg-[#f6f3ea] text-[#28332B]',
       panel:
         'bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.7),transparent_50%)]',
       blur: 'backdrop-blur-[16px] bg-white/25',
       vignette:
         'bg-[radial-gradient(circle,transparent_38%,rgba(255,255,255,0.24)_100%)]',
 
-      mainText: 'text-emerald-700',
-      softText: 'text-emerald-700/75',
+      mainText: 'text-[#28332B]',
+      softText: 'text-[#626A61]',
 
-      badge: 'border-emerald-600/20 bg-emerald-500/10 text-emerald-700',
-      badgeSoft: 'border-black/8 bg-white/55 text-emerald-700/75',
-
-      glowPrimary: 'bg-emerald-500/18',
-      glowSecondary: 'bg-emerald-400/10',
+      badge: 'border-[#C88A84]/30 bg-[#C88A84]/10 text-[#28332B]',
+      badgeSoft: 'border-black/8 bg-white/55 text-[#626A61]',
 
       progressTrack: 'bg-black/5 ring-1 ring-black/6',
-      progressBar:
-        'bg-emerald-600 shadow-[0_0_24px_rgba(5,150,105,0.28)]',
+      progressBar: 'bg-[#C88A84]',
 
       button:
-        'border border-emerald-700/12 bg-white/55 text-emerald-700 hover:bg-white/75',
+        'border border-[#8E968C] bg-white/55 text-[#28332B] hover:bg-white/75',
     },
 
     chill: {
@@ -113,11 +105,8 @@ export default function ImmersiveOverlay({
       badge: 'border-black text-black',
       badgeSoft: 'border-black/10 bg-white/28 text-black/75',
 
-      glowPrimary: 'bg-white/18',
-      glowSecondary: 'bg-black/8',
-
       progressTrack: 'bg-white/20 ring-black/8',
-      progressBar: 'bg-black shadow-[0_0_20px_rgba(0,0,0,0.20)]',
+      progressBar: 'bg-[#C88A84]',
 
       button:
         'text-black border border-black/10 bg-white/28 hover:bg-sage/40',
@@ -125,13 +114,6 @@ export default function ImmersiveOverlay({
   } as const
 
   const ui = themeStyles[theme]
-
-  const timerShadow =
-    theme === 'dark'
-      ? '0 0 18px rgba(92,125,82,0.18), 0 0 44px rgba(92,125,82,0.10)'
-      : theme === 'light'
-        ? '0 0 18px rgba(5,150,105,0.12), 0 0 44px rgba(5,150,105,0.06)'
-        : '0 0 18px rgba(255,255,255,0.10)'
 
   return (
     <div className="fixed inset-0 z-[100] overflow-hidden">
@@ -148,14 +130,6 @@ export default function ImmersiveOverlay({
       )}
 
       <div className={`absolute inset-0 ${ui.panel}`} />
-
-      <div
-        className={`pointer-events-none absolute left-1/2 top-1/2 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl md:h-[42rem] md:w-[42rem] ${ui.glowSecondary}`}
-      />
-
-      <div
-        className={`pointer-events-none absolute left-1/2 top-1/2 h-[16rem] w-[16rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-all duration-700 md:h-[26rem] md:w-[26rem] ${ui.glowPrimary}`}
-      />
 
       <div
         className={`pointer-events-none absolute inset-0 ${ui.vignette}`}
@@ -196,7 +170,6 @@ export default function ImmersiveOverlay({
             style={{
               fontSize: 'clamp(4.2rem, 19vw, 11rem)',
               lineHeight: 0.92,
-              textShadow: timerShadow,
             }}
           >
             {fmt(time)}

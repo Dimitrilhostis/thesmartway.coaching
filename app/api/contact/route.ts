@@ -36,13 +36,13 @@ export async function POST(request: NextRequest) {
 
     const html = `
       <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#1a1a1a">
-        <div style="background:#1C2B1C;padding:24px 32px;border-radius:12px 12px 0 0">
-          <h1 style="color:#7BAF6E;font-size:22px;margin:0;letter-spacing:2px">THE SMART WAY</h1>
-          <p style="color:#8FA888;margin:6px 0 0;font-size:14px">Nouveau message de contact</p>
+        <div style="background:#111713;padding:24px 32px;border-radius:12px 12px 0 0">
+          <h1 style="color:#C88A84;font-size:22px;margin:0;letter-spacing:2px">THE SMART WAY</h1>
+          <p style="color:#8E968C;margin:6px 0 0;font-size:14px">Nouveau message de contact</p>
         </div>
 
         <div style="background:#f9f9f9;padding:28px 32px;border-radius:0 0 12px 12px">
-          <h2 style="font-size:18px;margin:0 0 20px;color:#1C2B1C">
+          <h2 style="font-size:18px;margin:0 0 20px;color:#111713">
             ${esc(firstName)} ${esc(lastName)}
           </h2>
 
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
             <tr style="border-bottom:1px solid #e5e5e5">
               <td style="padding:10px 0;color:#666;width:40%">Email</td>
               <td style="padding:10px 0;font-weight:500">
-                <a href="mailto:${esc(email)}" style="color:#4A6741">${esc(email)}</a>
+                <a href="mailto:${esc(email)}" style="color:#C88A84">${esc(email)}</a>
               </td>
             </tr>
             <tr style="border-bottom:1px solid #e5e5e5">
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
             </tr>
           </table>
 
-          <h3 style="font-size:14px;color:#4A6741;margin:24px 0 12px;text-transform:uppercase;letter-spacing:1px">
+          <h3 style="font-size:14px;color:#C88A84;margin:24px 0 12px;text-transform:uppercase;letter-spacing:1px">
             Message
           </h3>
 

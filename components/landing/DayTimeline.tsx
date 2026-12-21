@@ -28,7 +28,7 @@ export default function DayTimeline() {
 
       <ol className="relative">
         <div aria-hidden className="absolute left-3 md:left-1/2 top-0 bottom-0 w-px bg-cream/10">
-          <motion.div style={{ scaleY: line }} className="absolute inset-0 origin-top bg-pop shadow-[0_0_12px_#FF1F8F]" />
+          <motion.div style={{ scaleY: line }} className="absolute inset-0 origin-top bg-pop" />
         </div>
 
         {DAY.map((d, i) => {
@@ -42,7 +42,7 @@ export default function DayTimeline() {
               transition={{ duration: 0.7, ease }}
               className="relative grid md:grid-cols-2 gap-6 pl-12 md:pl-0 pb-14 last:pb-0"
             >
-              <span aria-hidden className="absolute left-3 md:left-1/2 top-3 w-3 h-3 -translate-x-1/2 rounded-full bg-forest border-2 border-pop shadow-[0_0_12px_#FF1F8F]" />
+              <span aria-hidden className="absolute left-3 md:left-1/2 top-3 w-3 h-3 -translate-x-1/2 rounded-full bg-forest border-2 border-pop" />
               <div className={cn('md:px-12', right ? 'md:col-start-2' : 'md:text-right')}>
                 <p className="font-display text-6xl md:text-7xl leading-none text-cream/20">{d.time}</p>
                 <h3 className="font-display text-3xl text-cream mt-1">{d.title}</h3>

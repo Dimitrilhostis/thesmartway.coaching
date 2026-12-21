@@ -31,18 +31,18 @@ import {
       <Html>
         <Head />
         <Preview>Nouveau message depuis le formulaire de contact</Preview>
-        <Body style={{ backgroundColor: '#0d160d', color: '#EDF0E8', margin: 0, padding: '24px 0' }}>
+        <Body style={{ backgroundColor: '#0D110E', color: '#ECEAE4', margin: 0, padding: '24px 0' }}>
           <Container
             style={{
               maxWidth: '640px',
               margin: '0 auto',
-              backgroundColor: '#1C2B1C',
-              border: '1px solid rgba(123,175,110,0.18)',
+              backgroundColor: '#111713',
+              border: '1px solid #28332B',
               borderRadius: '20px',
               padding: '32px',
             }}
           >
-            <Heading style={{ margin: '0 0 20px', fontSize: '28px', color: '#EDF0E8' }}>
+            <Heading style={{ margin: '0 0 20px', fontSize: '28px', color: '#ECEAE4' }}>
               Nouveau message de contact
             </Heading>
   
@@ -68,7 +68,7 @@ import {
               <Text style={valueStyle}>{subject}</Text>
             </Section>
   
-            <Hr style={{ borderColor: 'rgba(123,175,110,0.18)', margin: '24px 0' }} />
+            <Hr style={{ borderColor: '#28332B', margin: '24px 0' }} />
   
             <Section>
               <Text style={labelStyle}>Message</Text>
@@ -87,11 +87,11 @@ import {
     fontSize: '12px',
     textTransform: 'uppercase' as const,
     letterSpacing: '0.08em',
-    color: '#8FA888',
+    color: '#8E968C',
   }
   
   const valueStyle = {
     margin: 0,
     fontSize: '16px',
-    color: '#EDF0E8',
+    color: '#ECEAE4',
   }

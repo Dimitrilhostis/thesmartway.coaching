@@ -26,9 +26,9 @@ export default function FinalCta() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.5 }}
             transition={{ duration: 0.6, delay: i * 0.12, ease }}
-            className="rounded-3xl border border-accent/15 bg-forest/60 backdrop-blur-xl p-6"
+            className="rounded-3xl border border-[#28332B] bg-forest/60 backdrop-blur-xl p-6"
           >
-            <p className="text-xs uppercase tracking-[0.2em] text-pop">{s.label}</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-accent">{s.label}</p>
             <h3 className="font-display text-3xl text-cream mt-3">{s.title}</h3>
             <p className="text-sm text-mist leading-relaxed mt-2">{s.text}</p>
           </motion.div>
@@ -38,13 +38,13 @@ export default function FinalCta() {
       <motion.div style={{ scale, opacity }} className="text-center">
         <h2 className="font-display text-[17vw] md:text-[9rem] leading-[0.85] text-cream">
           Fais-le<br />
-          <span className="neon-text">intelligemment.</span>
+          <span className="text-accent">intelligemment.</span>
         </h2>
         <p className="text-mist leading-relaxed max-w-md mx-auto mt-6 text-pretty">
           Rejoins The Smart Way et transforme ton corps, ton assiette et ton quotidien, sans t’épuiser.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-4 mt-10">
-          <Link href="/rejoindre" className="neon-btn inline-block px-8 py-3.5 rounded-full">Rejoindre le coaching</Link>
+          <Link href="/rejoindre" className="btn-primary inline-block px-8 py-3.5 rounded-full">Rejoindre le coaching</Link>
           <Link href="/contact" className="btn-ghost px-6 py-3.5 rounded-full">Nous contacter</Link>
         </div>
       </motion.div>
