@@ -1,24 +1,14 @@
-import { notFound } from "next/navigation";
-import fs from "fs";
-import path from "path";
+import { notFound, redirect } from "next/navigation";
+import { getRoadmaps } from "@/lib/roadmaps";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import RoadmapReadOnly from "@/components/roadmaps/RoadmapReadOnly";
 import BackButton from "@/components/roadmaps/BackButton";
 
-interface RoadmapFile {
-  slug: string;
-  title: string;
-  emoji: string;
-  color: string;
-  description?: string;
-  content?: object;
-}
-
-async function getRoadmap(slug: string): Promise<RoadmapFile | null> {
+async function getRoadmap(slug: string) {
   try {
-    const filePath = path.join(process.cwd(), "data/roadmaps", `${slug}.json`);
-    const meta = JSON.parse(fs.readFileSync(filePath, "utf-8")) as RoadmapFile;
+    const meta = getRoadmaps().find(r => r.slug === slug)
+    if (!meta) return null
 
     const supabase = await createClient();
     const { data } = await supabase
@@ -37,9 +27,20 @@ export default async function ClientRoadmapPage({ params }: { params: { slug: st
   const roadmap = await getRoadmap(params.slug);
   if (!roadmap) notFound();
 
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login?view=login");
+  const { data: profile } = await supabase.from("users").select("role").eq("id", user.id).single();
+  if (profile?.role !== "admin") {
+    const { data: orders } = await supabase.from("orders").select("product_id").eq("user_id", user.id).eq("status", "paid");
+    const { data: owned } = await supabase.from("products").select("slug").in("id", (orders ?? []).map(o => o.product_id));
+    const allowed = [params.slug, `pack-${roadmap.domain}`];
+    if (!owned?.some(p => allowed.includes(p.slug))) redirect("/boutique");
+  }
+
   return (
     <>
-      <BackButton href="/roadmaps" />
+      <BackButton href="/espace/library" />
       <RoadmapReadOnly initialData={roadmap.content ?? null} />
     </>
   );

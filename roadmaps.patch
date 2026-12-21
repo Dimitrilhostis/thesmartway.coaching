@@ -1,0 +1,506 @@
+diff --git a/app/(admin)/admin/roadmaps/[slug]/page.tsx b/app/(admin)/admin/roadmaps/[slug]/page.tsx
+index 18791d8..46da656 100644
+--- a/app/(admin)/admin/roadmaps/[slug]/page.tsx
++++ b/app/(admin)/admin/roadmaps/[slug]/page.tsx
+@@ -1,6 +1,5 @@
+ import { notFound } from "next/navigation";
+-import fs from "fs";
+-import path from "path";
++import { getRoadmaps } from "@/lib/roadmaps";
+ import { createClient } from "@/lib/supabase/server";
+ import RoadmapEditor from "@/components/roadmaps/RoadmapEditor";
+ 
+@@ -15,8 +14,8 @@ interface RoadmapFile {
+ 
+ async function getRoadmap(slug: string): Promise<RoadmapFile | null> {
+   try {
+-    const filePath = path.join(process.cwd(), "data/roadmaps", `${slug}.json`);
+-    const meta = JSON.parse(fs.readFileSync(filePath, "utf-8")) as RoadmapFile;
++    const meta = getRoadmaps().find(r => r.slug === slug);
++    if (!meta) return null;
+ 
+     const supabase = await createClient();
+     const { data } = await supabase
+diff --git a/app/(client)/espace/library/page.tsx b/app/(client)/espace/library/page.tsx
+index 3660125..381a1e1 100644
+--- a/app/(client)/espace/library/page.tsx
++++ b/app/(client)/espace/library/page.tsx
+@@ -1,5 +1,4 @@
+-import fs from 'fs'
+-import path from 'path'
++import { getRoadmaps } from '@/lib/roadmaps'
+ import { redirect } from 'next/navigation'
+ import { createClient } from '@/lib/supabase/server'
+ import LibraryView from '@/components/client/espace/LibraryView'
+@@ -8,13 +7,6 @@ import type { ClientFile } from '@/lib/clientFiles'
+ import { TOOLS } from '@/lib/tools'
+ import type { Product } from '@/lib/types'
+ 
+-function getRoadmapSlugs(): string[] {
+-  try {
+-    return fs.readdirSync(path.join(process.cwd(), 'data/roadmaps'))
+-      .filter(f => f.endsWith('.json')).map(f => f.replace('.json', ''))
+-  } catch { return [] }
+-}
+-
+ export default async function LibraryPage() {
+   const supabase = await createClient()
+   const { data: { user } } = await supabase.auth.getUser()
+@@ -36,12 +28,22 @@ export default async function LibraryPage() {
+     ? await supabase.from('products').select('*').in('id', ids).order('created_at', { ascending: false })
+     : { data: [] }
+ 
++  const roadmaps = getRoadmaps()
++  const items = ((products ?? []) as Product[]).flatMap(p => {
++    const levels = roadmaps.filter(r => p.slug === `pack-${r.domain}`)
++    return levels.length
++      ? levels.map(r => ({ ...p, id: `${p.id}-${r.slug}`, slug: r.slug, name: `${r.title} · Niveau ${r.level}`, description: r.description ?? null }))
++      : [p]
++  })
++  // évite le doublon niveau + pack
++  const unique = items.filter((p, i) => items.findIndex(q => q.slug === p.slug) === i)
++
+   return (
+     <LibraryView
+       tools={TOOLS}
+       isActiveClient={isActiveClient}
+-      products={(products ?? []) as Product[]}
+-      roadmapSlugs={getRoadmapSlugs()}
++      products={unique}
++      roadmapSlugs={roadmaps.map(r => r.slug)}
+       documents={<CoachDocuments files={(files ?? []) as ClientFile[]} />}
+     />
+   )
+diff --git a/app/(client)/roadmaps/[slug]/page.tsx b/app/(client)/roadmaps/[slug]/page.tsx
+index 7bffc49..0f41ad0 100644
+--- a/app/(client)/roadmaps/[slug]/page.tsx
++++ b/app/(client)/roadmaps/[slug]/page.tsx
+@@ -1,24 +1,14 @@
+-import { notFound } from "next/navigation";
+-import fs from "fs";
+-import path from "path";
++import { notFound, redirect } from "next/navigation";
++import { getRoadmaps } from "@/lib/roadmaps";
+ import Link from "next/link";
+ import { createClient } from "@/lib/supabase/server";
+ import RoadmapReadOnly from "@/components/roadmaps/RoadmapReadOnly";
+ import BackButton from "@/components/roadmaps/BackButton";
+ 
+-interface RoadmapFile {
+-  slug: string;
+-  title: string;
+-  emoji: string;
+-  color: string;
+-  description?: string;
+-  content?: object;
+-}
+-
+-async function getRoadmap(slug: string): Promise<RoadmapFile | null> {
++async function getRoadmap(slug: string) {
+   try {
+-    const filePath = path.join(process.cwd(), "data/roadmaps", `${slug}.json`);
+-    const meta = JSON.parse(fs.readFileSync(filePath, "utf-8")) as RoadmapFile;
++    const meta = getRoadmaps().find(r => r.slug === slug)
++    if (!meta) return null
+ 
+     const supabase = await createClient();
+     const { data } = await supabase
+@@ -37,9 +27,20 @@ export default async function ClientRoadmapPage({ params }: { params: { slug: st
+   const roadmap = await getRoadmap(params.slug);
+   if (!roadmap) notFound();
+ 
++  const supabase = await createClient();
++  const { data: { user } } = await supabase.auth.getUser();
++  if (!user) redirect("/login?view=login");
++  const { data: profile } = await supabase.from("users").select("role").eq("id", user.id).single();
++  if (profile?.role !== "admin") {
++    const { data: orders } = await supabase.from("orders").select("product_id").eq("user_id", user.id).eq("status", "paid");
++    const { data: owned } = await supabase.from("products").select("slug").in("id", (orders ?? []).map(o => o.product_id));
++    const allowed = [params.slug, `pack-${roadmap.domain}`];
++    if (!owned?.some(p => allowed.includes(p.slug))) redirect("/boutique");
++  }
++
+   return (
+     <>
+-      <BackButton href="/roadmaps" />
++      <BackButton href="/espace/library" />
+       <RoadmapReadOnly initialData={roadmap.content ?? null} />
+     </>
+   );
+diff --git a/app/(client)/roadmaps/page.tsx b/app/(client)/roadmaps/page.tsx
+deleted file mode 100644
+index cd094e5..0000000
+--- a/app/(client)/roadmaps/page.tsx
++++ /dev/null
+@@ -1,105 +0,0 @@
+-import fs from "fs";
+-import path from "path";
+-import Link from "next/link";
+-import { Lock } from "lucide-react";
+-import { createClient } from "@/lib/supabase/server";
+-import RoadmapCard from "@/components/roadmaps/RoadmapCard";
+-
+-interface RoadmapMeta {
+-  slug: string;
+-  title: string;
+-  emoji: string;
+-  color: string;
+-  description?: string;
+-}
+-
+-function getAllRoadmaps(): RoadmapMeta[] {
+-  const dir = path.join(process.cwd(), "data/roadmaps");
+-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
+-  return files.map((f) => {
+-    const raw = JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8"));
+-    return { slug: raw.slug, title: raw.title, emoji: raw.emoji, color: raw.color, description: raw.description };
+-  });
+-}
+-
+-export const metadata = {
+-  title: "Roadmaps | The Smart Way",
+-  description: "Toutes mes progressions personnelles.",
+-};
+-
+-export default async function ClientRoadmapsPage() {
+-  const supabase = await createClient();
+-  const { data: { user } } = await supabase.auth.getUser();
+-
+-  let profile = null;
+-  if (user) {
+-    const { data } = await supabase.from("users").select("*").eq("id", user.id).single();
+-    profile = data;
+-  }
+-
+-  const isClient = profile?.role === "client" || profile?.role === "admin";
+-  const roadmaps = getAllRoadmaps();
+-
+-  return (
+-    <main className="max-w-4xl mx-auto px-6 py-12">
+-      <div className="mb-10">
+-        <p className="text-xs text-accent uppercase tracking-widest mb-2">Progression</p>
+-        <h1 className="font-display text-5xl md:text-6xl leading-none mb-3">MES ROADMAPS</h1>
+-        <p className="text-muted text-sm max-w-lg leading-relaxed">
+-          Mes progressions personnelles, domaine par domaine.
+-        </p>
+-      </div>
+-
+-      {isClient ? (
+-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+-          {roadmaps.map((rm) => (
+-            <RoadmapCard key={rm.slug} rm={rm} />
+-          ))}
+-        </div>
+-      ) : (
+-
+-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+-          {roadmaps.map((rm) => (
+-            <RoadmapCard key={rm.slug} rm={rm} />
+-          ))}
+-        </div>
+-        // <div className="relative" style={{ height: "65vh", overflow: "hidden" }}>
+-        //   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pointer-events-none select-none">
+-        //     {roadmaps.map((rm) => (
+-        //       <RoadmapCard key={rm.slug} rm={rm} />
+-        //     ))}
+-        //   </div>
+-        //   <div
+-        //     className="absolute inset-x-0 bottom-0 pointer-events-none"
+-        //     style={{
+-        //       height: "70%",
+-        //       background: "linear-gradient(to bottom, transparent 0%, #0d1a0d 65%)",
+-        //     }}
+-        //   />
+-
+-        //   <div className="absolute inset-x-0 bottom-0 flex flex-col items-center pb-10 px-4">
+-        //     <div className="glass-dark border border-accent/15 rounded-2xl p-6 text-center max-w-xs shadow-glass">
+-        //       <div className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center mx-auto mb-4">
+-        //         <Lock size={18} className="text-accent" />
+-        //       </div>
+-        //       <h3 className="text-sm font-semibold text-cream mb-1.5">Réservé aux clients</h3>
+-        //       <p className="text-xs text-muted leading-relaxed mb-5">
+-        //         Accède à mes roadmaps complètes en rejoignant le programme de coaching.
+-        //       </p>
+-        //       <div className="flex flex-col gap-2">
+-        //         <Link href="/rejoindre" className="btn-primary text-sm py-2.5 text-center w-full rounded-xl">
+-        //           Rejoindre le programme
+-        //         </Link>
+-        //         {!user && (
+-        //           <Link href="/login?view=login" className="btn-ghost text-xs py-2 text-center w-full rounded-xl">
+-        //             J'ai déjà un compte
+-        //           </Link>
+-        //         )}
+-        //       </div>
+-        //     </div>
+-        //   </div>
+-        // </div>
+-      )}
+-    </main>
+-  );
+-}
+\ No newline at end of file
+diff --git a/app/page.tsx b/app/page.tsx
+index 31b5717..939c6ce 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,6 +1,6 @@
++import { getRoadmaps } from '@/lib/roadmaps'
++import { BLOCKS, blockOf } from '@/lib/roadmapBlocks'
+ import Link from 'next/link'
+-import fs from 'fs'
+-import path from 'path'
+ import { createClient } from '@/lib/supabase/server'
+ import { formatPrice, type Product } from '@/lib/types'
+ import ClientNav from '@/components/client/ClientNav'
+@@ -14,28 +14,13 @@ import {
+   Newspaper
+ } from 'lucide-react'
+ 
+-interface RoadmapMeta { slug: string; title: string; emoji: string; color: string }
+-
+-function getPreviewRoadmaps(): RoadmapMeta[] {
+-  try {
+-    const dir = path.join(process.cwd(), 'data/roadmaps')
+-    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).slice(0, 4)
+-    return files.map((f) => {
+-      const r = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf-8'))
+-      return { slug: r.slug, title: r.title, emoji: r.emoji, color: r.color }
+-    })
+-  } catch {
+-    return []
+-  }
+-}
+-
+ export default async function HomePage() {
+   const supabase = await createClient()
+   const {
+     data: { user },
+   } = await supabase.auth.getUser()
+ 
+-  const previewRoadmaps = getPreviewRoadmaps()
++  const previewRoadmaps = getRoadmaps()
+ 
+   const { data: products } = await supabase
+     .from('products')
+@@ -84,7 +69,7 @@ export default async function HomePage() {
+       icon: Salad,
+       title: 'Nutrition',
+       desc: 'Une roadmap conçue par nos experts pour vous guider vers la liberté alimentaire.',
+-      href: '/roadmaps',
++      href: '#roadmaps',
+     },
+     {
+       icon: Newspaper,
+@@ -184,32 +169,24 @@ export default async function HomePage() {
+       </section>
+ 
+       {/* Roadmaps */}
+-      {profile && previewRoadmaps.length > 0 && (
+-        <section className="max-w-4xl mx-auto px-6 pb-16">
+-          <p className="section-label mb-3">Progression</p>
+-          <div className="flex items-end justify-between mb-6 flex-wrap gap-4">
+-            <h2 className="page-title">MES ROADMAPS</h2>
+-            <Link href="/roadmaps" className="text-xs text-accent hover:text-cream transition-colors tracking-wide">
+-              Tout voir →
+-            </Link>
+-          </div>
+-
+-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+-            {previewRoadmaps.map((rm) => (
+-              <Link key={rm.slug} href={`/roadmaps/${rm.slug}`} className="block group">
+-                <div
+-                  className="card p-4 rounded-2xl border border-border transition-all duration-200 group-hover:border-accent/35 group-hover:-translate-y-0.5 group-hover:shadow-glass h-full"
+-                  style={{ borderTopColor: rm.color, borderTopWidth: 2 }}
+-                >
++      <section id="roadmaps" className="max-w-4xl mx-auto px-6 pb-16">
++        <p className="section-label mb-3">Progression</p>
++        <h2 className="page-title mb-6">LES ROADMAPS</h2>
++        {BLOCKS.map(block => (
++          <div key={block} className="mb-6">
++            <h3 className="text-xs text-muted uppercase tracking-wider mb-2">{block}</h3>
++            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
++              {previewRoadmaps.filter(rm => blockOf(rm.slug) === block).map(rm => (
++                <Link key={rm.slug} href="/boutique" className="card p-4 rounded-2xl border border-border hover:border-accent/35" style={{ borderTopColor: rm.color, borderTopWidth: 2 }}>
+                   <div className="text-2xl mb-3">{rm.emoji}</div>
+-                  <p className="text-xs font-medium text-cream mb-1 truncate">{rm.title}</p>
+-                  <p className="text-xs text-dim group-hover:text-accent transition-colors">Voir →</p>
+-                </div>
+-              </Link>
+-            ))}
++                  <p className="text-xs font-medium text-cream">{rm.title} · Niveau {rm.level}</p>
++                  <p className="text-xs text-dim mt-1">{rm.description}</p>
++                </Link>
++              ))}
++            </div>
+           </div>
+-        </section>
+-      )}
++        ))}
++      </section>
+ 
+       {/* Produits mis en avant */}
+       {products && products.length > 0 && (
+diff --git a/components/client/BoutiqueClient.tsx b/components/client/BoutiqueClient.tsx
+index ec66a69..1d2e267 100644
+--- a/components/client/BoutiqueClient.tsx
++++ b/components/client/BoutiqueClient.tsx
+@@ -12,6 +12,8 @@ import type { Product, ProductCategory } from '@/lib/types'
+ 
+ // ─── Helpers ─────────────────────────────────────────────────
+ 
++import { BLOCKS, blockOf } from '@/lib/roadmapBlocks'
++
+ const CATEGORY_LABELS: Record<ProductCategory, string> = {
+   programme: 'Programme',
+   ebook:     'E-book',
+@@ -77,7 +79,7 @@ function ProductCard({
+       <div className="p-4 flex flex-col flex-1 gap-3">
+         <div>
+           <p className="text-xs text-dim uppercase tracking-wider mb-1">
+-            {CATEGORY_LABELS[product.category]}
++            {CATEGORY_LABELS[product.category]}{product.category === 'roadmap' && ` · ${blockOf(product.slug)}`}
+           </p>
+           <h3
+             className="text-sm font-medium text-cream leading-snug cursor-pointer hover:text-accent transition-colors"
+@@ -180,7 +182,7 @@ function ProductModal({
+         <div className="p-5 overflow-y-auto flex flex-col gap-4">
+           <div>
+             <p className="text-xs text-dim uppercase tracking-wider mb-1.5">
+-              {CATEGORY_LABELS[product.category]}
++              {CATEGORY_LABELS[product.category]}{product.category === 'roadmap' && ` · ${blockOf(product.slug)}`}
+             </p>
+             <h2 className="font-display text-xl tracking-wide text-cream">{product.name}</h2>
+           </div>
+@@ -355,7 +357,8 @@ export default function BoutiqueClient({ products, ownedIds, initialCartIds, isL
+   const [checkingOut, setCheckingOut] = useState(false)
+ 
+   // ── Filtrage ───────────────────────────────────────────────
+-  const filtered = products.filter(p => {
++  const rank = (p: (typeof products)[number]) => p.category === 'roadmap' ? BLOCKS.indexOf(blockOf(p.slug)) : -1
++  const filtered = [...products].sort((a, b) => rank(a) - rank(b) || a.slug.localeCompare(b.slug)).filter(p => {
+     const matchCat    = category === 'all' || p.category === category
+     const matchSearch = !search || p.name.toLowerCase().includes(search.toLowerCase())
+     return matchCat && matchSearch
+diff --git a/components/client/ClientNav.tsx b/components/client/ClientNav.tsx
+index 69f4112..73a2c8c 100644
+--- a/components/client/ClientNav.tsx
++++ b/components/client/ClientNav.tsx
+@@ -34,8 +34,7 @@ export default function ClientNav({ user }: { user: User | null }) {
+   const links = [
+     { href: '/espace', label: 'Mon Espace', authRequired: true },
+     { href: '/outils', label: 'Outils', authRequired: false },
+-    { href: '/boutique', label: 'Boutique', authRequired: false },
+-    { href: '/roadmaps', label: 'Roadmaps', authRequired: false }
++    { href: '/boutique', label: 'Boutique', authRequired: false }
+   ]
+ 
+   const initials = user?.name
+diff --git a/lib/roadmapBlocks.ts b/lib/roadmapBlocks.ts
+new file mode 100644
+index 0000000..bdda038
+--- /dev/null
++++ b/lib/roadmapBlocks.ts
+@@ -0,0 +1,8 @@
++// Ordre des blocs dans la boutique et sur l'accueil
++export const BLOCKS = ['Nutrition', 'Sport', 'Autre'] as const
++
++export function blockOf(slug: string): (typeof BLOCKS)[number] {
++  if (slug.startsWith('cuisine') || slug.startsWith('pack-cuisine')) return 'Nutrition'
++  if (slug.startsWith('sport') || slug.startsWith('pack-sport')) return 'Sport'
++  return 'Autre'
++}
+diff --git a/lib/roadmaps.ts b/lib/roadmaps.ts
+new file mode 100644
+index 0000000..325be5c
+--- /dev/null
++++ b/lib/roadmaps.ts
+@@ -0,0 +1,22 @@
++import fs from 'fs'
++import path from 'path'
++import { BLOCKS, blockOf } from './roadmapBlocks'
++
++export interface Roadmap {
++  slug: string; title: string; emoji: string; color: string; description?: string
++  domain?: string   // commun à tous les niveaux d'un domaine (ex. "cuisine")
++  level?: number    // 1 = les bases
++  content?: object
++}
++
++// Recherche par le champ "slug", pas par le nom du fichier
++export function getRoadmaps(): Roadmap[] {
++  const dir = path.join(process.cwd(), 'data/roadmaps')
++  return fs.readdirSync(dir)
++    .filter(f => f.endsWith('.json'))
++    .map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf-8')) as Roadmap)
++    .map(r => ({ ...r, domain: r.domain ?? r.slug, level: r.level ?? 1 }))
++    .sort((a, b) =>
++      BLOCKS.indexOf(blockOf(a.slug)) - BLOCKS.indexOf(blockOf(b.slug)) ||
++      a.domain.localeCompare(b.domain) || a.level - b.level)
++}
+diff --git a/next.config.js b/next.config.js
+index 7a59a43..6e1bd8b 100644
+--- a/next.config.js
++++ b/next.config.js
+@@ -1,5 +1,8 @@
+ /** @type {import('next').NextConfig} */
+ const nextConfig = {
++  async redirects() {
++    return [{ source: '/roadmaps', destination: '/boutique', permanent: false }]
++  },
+   images: {
+     remotePatterns: [
+       { protocol: 'https', hostname: '*.supabase.co' },
+diff --git a/supabase/migrations/20261221_roadmap_products.sql b/supabase/migrations/20261221_roadmap_products.sql
+new file mode 100644
+index 0000000..591955c
+--- /dev/null
++++ b/supabase/migrations/20261221_roadmap_products.sql
+@@ -0,0 +1,48 @@
++insert into products (name, slug, category, description, price_cents, published)
++select 'Aura · Niveau 1', 'aura', 'roadmap', 'Comprendre, percevoir et entretenir son énergie : aura, ressenti, nettoyage et chakras.', 0, false
++where not exists (select 1 from products where slug = 'aura');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Pack Aura', 'pack-aura', 'roadmap', 'Comprendre, percevoir et entretenir son énergie : aura, ressenti, nettoyage et chakras.', 0, false
++where not exists (select 1 from products where slug = 'pack-aura');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Auto-coiffure · Niveau 1', 'auto-coiffure', 'roadmap', 'Apprendre à se couper et coiffer les cheveux soi-même, avec méthode et confiance.', 0, false
++where not exists (select 1 from products where slug = 'auto-coiffure');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Pack Auto-coiffure', 'pack-auto-coiffure', 'roadmap', 'Apprendre à se couper et coiffer les cheveux soi-même, avec méthode et confiance.', 0, false
++where not exists (select 1 from products where slug = 'pack-auto-coiffure');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Cuisine · Niveau 1', 'cuisine', 'roadmap', 'Maîtriser la nutrition, les techniques culinaires, l''inspiration et les associations de goûts.', 0, false
++where not exists (select 1 from products where slug = 'cuisine');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Pack Cuisine', 'pack-cuisine', 'roadmap', 'Maîtriser la nutrition, les techniques culinaires, l''inspiration et les associations de goûts.', 0, false
++where not exists (select 1 from products where slug = 'pack-cuisine');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Dessin · Niveau 1', 'dessin', 'roadmap', 'De l''observation au style personnel : trait, valeurs, perspective et couleur.', 0, false
++where not exists (select 1 from products where slug = 'dessin');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Pack Dessin', 'pack-dessin', 'roadmap', 'De l''observation au style personnel : trait, valeurs, perspective et couleur.', 0, false
++where not exists (select 1 from products where slug = 'pack-dessin');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Massages · Niveau 1', 'massages', 'roadmap', 'Du geste de base à la séance complète : anatomie, techniques, types de massage et ambiance.', 0, false
++where not exists (select 1 from products where slug = 'massages');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Pack Massages', 'pack-massages', 'roadmap', 'Du geste de base à la séance complète : anatomie, techniques, types de massage et ambiance.', 0, false
++where not exists (select 1 from products where slug = 'pack-massages');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Musique · Niveau 1', 'musique', 'roadmap', 'Théorie, piano, guitare et saxophone : une progression commune des premiers sons à l''improvisation.', 0, false
++where not exists (select 1 from products where slug = 'musique');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Pack Musique', 'pack-musique', 'roadmap', 'Théorie, piano, guitare et saxophone : une progression commune des premiers sons à l''improvisation.', 0, false
++where not exists (select 1 from products where slug = 'pack-musique');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Sexe · Niveau 1', 'sexe', 'roadmap', 'Une approche saine et bienveillante : connaissance de soi, communication, santé et intimité (adultes).', 0, false
++where not exists (select 1 from products where slug = 'sexe');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Pack Sexe', 'pack-sexe', 'roadmap', 'Une approche saine et bienveillante : connaissance de soi, communication, santé et intimité (adultes).', 0, false
++where not exists (select 1 from products where slug = 'pack-sexe');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Sport · Niveau 1', 'sport', 'roadmap', 'Construire une condition physique complète : mobilité, cardio, force et récupération.', 0, false
++where not exists (select 1 from products where slug = 'sport');
++insert into products (name, slug, category, description, price_cents, published)
++select 'Pack Sport', 'pack-sport', 'roadmap', 'Construire une condition physique complète : mobilité, cardio, force et récupération.', 0, false
++where not exists (select 1 from products where slug = 'pack-sport');

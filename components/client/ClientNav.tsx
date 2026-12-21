@@ -34,8 +34,7 @@ export default function ClientNav({ user }: { user: User | null }) {
   const links = [
     { href: '/espace', label: 'Mon Espace', authRequired: true },
     { href: '/outils', label: 'Outils', authRequired: false },
-    { href: '/boutique', label: 'Boutique', authRequired: false },
-    { href: '/roadmaps', label: 'Roadmaps', authRequired: false }
+    { href: '/boutique', label: 'Boutique', authRequired: false }
   ]
 
   const initials = user?.name

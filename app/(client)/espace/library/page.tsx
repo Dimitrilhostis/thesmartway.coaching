@@ -1,5 +1,4 @@
-import fs from 'fs'
-import path from 'path'
+import { getRoadmaps } from '@/lib/roadmaps'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import LibraryView from '@/components/client/espace/LibraryView'
@@ -7,13 +6,6 @@ import CoachDocuments from '@/components/client/espace/CoachDocuments'
 import type { ClientFile } from '@/lib/clientFiles'
 import { TOOLS } from '@/lib/tools'
 import type { Product } from '@/lib/types'
-
-function getRoadmapSlugs(): string[] {
-  try {
-    return fs.readdirSync(path.join(process.cwd(), 'data/roadmaps'))
-      .filter(f => f.endsWith('.json')).map(f => f.replace('.json', ''))
-  } catch { return [] }
-}
 
 export default async function LibraryPage() {
   const supabase = await createClient()
@@ -36,12 +28,22 @@ export default async function LibraryPage() {
     ? await supabase.from('products').select('*').in('id', ids).order('created_at', { ascending: false })
     : { data: [] }
 
+  const roadmaps = getRoadmaps()
+  const items = ((products ?? []) as Product[]).flatMap(p => {
+    const levels = roadmaps.filter(r => p.slug === `pack-${r.domain}`)
+    return levels.length
+      ? levels.map(r => ({ ...p, id: `${p.id}-${r.slug}`, slug: r.slug, name: `${r.title} · Niveau ${r.level}`, description: r.description ?? null }))
+      : [p]
+  })
+  // évite le doublon niveau + pack
+  const unique = items.filter((p, i) => items.findIndex(q => q.slug === p.slug) === i)
+
   return (
     <LibraryView
       tools={TOOLS}
       isActiveClient={isActiveClient}
-      products={(products ?? []) as Product[]}
-      roadmapSlugs={getRoadmapSlugs()}
+      products={unique}
+      roadmapSlugs={roadmaps.map(r => r.slug)}
       documents={<CoachDocuments files={(files ?? []) as ClientFile[]} />}
     />
   )

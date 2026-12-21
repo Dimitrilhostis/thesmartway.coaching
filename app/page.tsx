@@ -1,6 +1,6 @@
+import { getRoadmaps } from '@/lib/roadmaps'
+import { BLOCKS, blockOf } from '@/lib/roadmapBlocks'
 import Link from 'next/link'
-import fs from 'fs'
-import path from 'path'
 import { createClient } from '@/lib/supabase/server'
 import { formatPrice, type Product } from '@/lib/types'
 import ClientNav from '@/components/client/ClientNav'
@@ -14,28 +14,13 @@ import {
   Newspaper
 } from 'lucide-react'
 
-interface RoadmapMeta { slug: string; title: string; emoji: string; color: string }
-
-function getPreviewRoadmaps(): RoadmapMeta[] {
-  try {
-    const dir = path.join(process.cwd(), 'data/roadmaps')
-    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).slice(0, 4)
-    return files.map((f) => {
-      const r = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf-8'))
-      return { slug: r.slug, title: r.title, emoji: r.emoji, color: r.color }
-    })
-  } catch {
-    return []
-  }
-}
-
 export default async function HomePage() {
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const previewRoadmaps = getPreviewRoadmaps()
+  const previewRoadmaps = getRoadmaps()
 
   const { data: products } = await supabase
     .from('products')
@@ -84,7 +69,7 @@ export default async function HomePage() {
       icon: Salad,
       title: 'Nutrition',
       desc: 'Une roadmap conçue par nos experts pour vous guider vers la liberté alimentaire.',
-      href: '/roadmaps',
+      href: '#roadmaps',
     },
     {
       icon: Newspaper,
@@ -184,32 +169,24 @@ export default async function HomePage() {
       </section>
 
       {/* Roadmaps */}
-      {profile && previewRoadmaps.length > 0 && (
-        <section className="max-w-4xl mx-auto px-6 pb-16">
-          <p className="section-label mb-3">Progression</p>
-          <div className="flex items-end justify-between mb-6 flex-wrap gap-4">
-            <h2 className="page-title">MES ROADMAPS</h2>
-            <Link href="/roadmaps" className="text-xs text-accent hover:text-cream transition-colors tracking-wide">
-              Tout voir →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {previewRoadmaps.map((rm) => (
-              <Link key={rm.slug} href={`/roadmaps/${rm.slug}`} className="block group">
-                <div
-                  className="card p-4 rounded-2xl border border-border transition-all duration-200 group-hover:border-accent/35 group-hover:-translate-y-0.5 group-hover:shadow-glass h-full"
-                  style={{ borderTopColor: rm.color, borderTopWidth: 2 }}
-                >
+      <section id="roadmaps" className="max-w-4xl mx-auto px-6 pb-16">
+        <p className="section-label mb-3">Progression</p>
+        <h2 className="page-title mb-6">LES ROADMAPS</h2>
+        {BLOCKS.map(block => (
+          <div key={block} className="mb-6">
+            <h3 className="text-xs text-muted uppercase tracking-wider mb-2">{block}</h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {previewRoadmaps.filter(rm => blockOf(rm.slug) === block).map(rm => (
+                <Link key={rm.slug} href="/boutique" className="card p-4 rounded-2xl border border-border hover:border-accent/35" style={{ borderTopColor: rm.color, borderTopWidth: 2 }}>
                   <div className="text-2xl mb-3">{rm.emoji}</div>
-                  <p className="text-xs font-medium text-cream mb-1 truncate">{rm.title}</p>
-                  <p className="text-xs text-dim group-hover:text-accent transition-colors">Voir →</p>
-                </div>
-              </Link>
-            ))}
+                  <p className="text-xs font-medium text-cream">{rm.title} · Niveau {rm.level}</p>
+                  <p className="text-xs text-dim mt-1">{rm.description}</p>
+                </Link>
+              ))}
+            </div>
           </div>
-        </section>
-      )}
+        ))}
+      </section>
 
       {/* Produits mis en avant */}
       {products && products.length > 0 && (

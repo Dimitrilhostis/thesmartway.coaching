@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import fs from "fs";
-import path from "path";
+import { getRoadmaps } from "@/lib/roadmaps";
 import { createClient } from "@/lib/supabase/server";
 import RoadmapEditor from "@/components/roadmaps/RoadmapEditor";
 
@@ -15,8 +14,8 @@ interface RoadmapFile {
 
 async function getRoadmap(slug: string): Promise<RoadmapFile | null> {
   try {
-    const filePath = path.join(process.cwd(), "data/roadmaps", `${slug}.json`);
-    const meta = JSON.parse(fs.readFileSync(filePath, "utf-8")) as RoadmapFile;
+    const meta = getRoadmaps().find(r => r.slug === slug);
+    if (!meta) return null;
 
     const supabase = await createClient();
     const { data } = await supabase

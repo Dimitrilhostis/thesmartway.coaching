@@ -12,6 +12,8 @@ import type { Product, ProductCategory } from '@/lib/types'
 
 // ─── Helpers ─────────────────────────────────────────────────
 
+import { BLOCKS, blockOf } from '@/lib/roadmapBlocks'
+
 const CATEGORY_LABELS: Record<ProductCategory, string> = {
   programme: 'Programme',
   ebook:     'E-book',
@@ -77,7 +79,7 @@ function ProductCard({
       <div className="p-4 flex flex-col flex-1 gap-3">
         <div>
           <p className="text-xs text-dim uppercase tracking-wider mb-1">
-            {CATEGORY_LABELS[product.category]}
+            {CATEGORY_LABELS[product.category]}{product.category === 'roadmap' && ` · ${blockOf(product.slug)}`}
           </p>
           <h3
             className="text-sm font-medium text-cream leading-snug cursor-pointer hover:text-accent transition-colors"
@@ -180,7 +182,7 @@ function ProductModal({
         <div className="p-5 overflow-y-auto flex flex-col gap-4">
           <div>
             <p className="text-xs text-dim uppercase tracking-wider mb-1.5">
-              {CATEGORY_LABELS[product.category]}
+              {CATEGORY_LABELS[product.category]}{product.category === 'roadmap' && ` · ${blockOf(product.slug)}`}
             </p>
             <h2 className="font-display text-xl tracking-wide text-cream">{product.name}</h2>
           </div>
@@ -355,7 +357,8 @@ export default function BoutiqueClient({ products, ownedIds, initialCartIds, isL
   const [checkingOut, setCheckingOut] = useState(false)
 
   // ── Filtrage ───────────────────────────────────────────────
-  const filtered = products.filter(p => {
+  const rank = (p: (typeof products)[number]) => p.category === 'roadmap' ? BLOCKS.indexOf(blockOf(p.slug)) : -1
+  const filtered = [...products].sort((a, b) => rank(a) - rank(b) || a.slug.localeCompare(b.slug)).filter(p => {
     const matchCat    = category === 'all' || p.category === category
     const matchSearch = !search || p.name.toLowerCase().includes(search.toLowerCase())
     return matchCat && matchSearch
