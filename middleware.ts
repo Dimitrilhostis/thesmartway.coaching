@@ -57,6 +57,11 @@ export async function middleware(request: NextRequest) {
     return redirectTo(loginUrl())
   }
 
+  // Visiteurs : tout est présenté sur la page d'accueil
+  if (/^\/(boutique|outils|roadmaps)(\/|$)/.test(path) && !user) {
+    return redirectTo(new URL('/', request.url))
+  }
+
   // Redirection legacy
   if (path === '/dashboard') {
     return redirectTo(new URL('/admin/dashboard', request.url))

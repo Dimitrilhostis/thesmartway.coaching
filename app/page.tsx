@@ -1,3 +1,4 @@
+import Landing from '@/components/Landing'
 import { getRoadmaps } from '@/lib/roadmaps'
 import { BLOCKS, blockOf } from '@/lib/roadmapBlocks'
 import Link from 'next/link'
@@ -21,6 +22,12 @@ export default async function HomePage() {
   } = await supabase.auth.getUser()
 
   const previewRoadmaps = getRoadmaps()
+
+  if (!user) {
+    const { data: programmes } = await supabase
+      .from('products').select('*').eq('published', true).eq('category', 'programme')
+    return <Landing roadmaps={getRoadmaps()} programmes={programmes ?? []} />
+  }
 
   const { data: products } = await supabase
     .from('products')
