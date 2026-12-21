@@ -1,0 +1,84 @@
+diff --git a/app/globals.css b/app/globals.css
+index ab12667..560fbae 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -227,3 +227,8 @@
+ }
+ html { scroll-behavior: smooth; }
+ @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
++
++.neon-text { color: #FFD6EA; text-shadow: 0 0 4px #FF1F8F, 0 0 12px #FF1F8F, 0 0 28px #FF1F8F; }
++.neon-btn { color: #fff; border: 2px solid #FF1F8F; background: rgba(255,31,143,.14); text-shadow: 0 0 8px #FF1F8F;
++  box-shadow: 0 0 10px #FF1F8F, 0 0 32px rgba(255,31,143,.7), inset 0 0 14px rgba(255,31,143,.6); transition: box-shadow .3s; }
++.neon-btn:hover, .neon-btn:focus-visible { box-shadow: 0 0 16px #FF1F8F, 0 0 60px #FF1F8F, inset 0 0 22px #FF1F8F; }
+diff --git a/components/Landing.tsx b/components/Landing.tsx
+index 1f44872..9487441 100644
+--- a/components/Landing.tsx
++++ b/components/Landing.tsx
+@@ -6,7 +6,7 @@ import type { Roadmap } from '@/lib/roadmaps'
+ import type { Product } from '@/lib/types'
+ import { formatPrice } from '@/lib/types'
+ 
+-const panel = 'relative rounded-3xl border border-accent/15 bg-white/[0.03] backdrop-blur-xl p-6 transition duration-300 hover:border-pop/60 hover:shadow-[0_0_50px_-15px_#FF5C8A]'
++const panel = 'relative rounded-3xl border border-accent/15 bg-white/[0.03] backdrop-blur-xl p-6 transition duration-300 hover:border-pop hover:shadow-[0_0_12px_#FF1F8F,0_0_45px_-5px_#FF1F8F,inset_0_0_25px_-12px_#FF1F8F]'
+ 
+ // Vidéo muette, lue quand elle est à l'écran. Fichier attendu : public/videos/<name>.mp4
+ function Video({ name }: { name: string }) {
+@@ -18,7 +18,7 @@ function Video({ name }: { name: string }) {
+     return () => io.disconnect()
+   }, [])
+   return (
+-    <div className="relative aspect-video rounded-3xl overflow-hidden border border-accent/25 bg-forest-mid shadow-[0_0_80px_-25px_#4ADE80] mb-5">
++    <div className="relative aspect-video rounded-3xl overflow-hidden border border-pop/70 bg-forest-mid shadow-[0_0_15px_#FF1F8F,0_0_70px_-10px_#FF1F8F] mb-5">
+       <span className="absolute inset-0 grid place-items-center text-sm text-mist">Vidéo à venir</span>
+       <video ref={ref} src={`/videos/${name}.mp4`} muted loop playsInline preload="metadata" className="relative w-full h-full object-cover" />
+     </div>
+@@ -51,7 +51,7 @@ export default function Landing({ roadmaps, programmes }: { roadmaps: Roadmap[];
+         <header className="py-16 md:py-24 text-center">
+           <h1 className="font-display text-6xl md:text-8xl leading-[0.9] text-cream">Tout ton coaching au même endroit</h1>
+           <p className="text-mist mt-5">Programmes, outils, roadmaps, actu et messagerie avec ton coach.</p>
+-          <Link href="/login" className="inline-block bg-pop text-forest font-medium hover:brightness-110 my-8 px-7 py-3 rounded-full">Créer mon compte</Link>
++          <Link href="/login" className="neon-btn inline-block my-8 px-7 py-3 rounded-full">Créer mon compte</Link>
+           <Video name="hero" />
+         </header>
+ 
+@@ -63,7 +63,7 @@ export default function Landing({ roadmaps, programmes }: { roadmaps: Roadmap[];
+               <Link key={p.id} href="/login" className={panel}>
+                 <h3 className="text-cream font-medium">{p.name}</h3>
+                 <p className="text-sm text-mist mt-2 line-clamp-3">{p.description}</p>
+-                <p className="text-pop mt-4">{formatPrice(p.price_cents)}</p>
++                <p className="neon-text mt-4">{formatPrice(p.price_cents)}</p>
+               </Link>
+             ))}
+             {!programmes.length && <Link href="/rejoindre" className={panel}>Un programme construit avec ton coach. Faire une demande</Link>}
+@@ -81,7 +81,7 @@ export default function Landing({ roadmaps, programmes }: { roadmaps: Roadmap[];
+           <Video name="roadmaps" />
+           {BLOCKS.map(block => (
+             <div key={block} className="mb-5">
+-              <h3 className="text-pop mb-2">{block}</h3>
++              <h3 className="neon-text mb-2">{block}</h3>
+               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                 {roadmaps.filter(r => blockOf(r.slug) === block).map(r => (
+                   <Link key={r.slug} href="/login" className={panel} style={{ borderTopColor: r.color }}>
+@@ -108,7 +108,7 @@ export default function Landing({ roadmaps, programmes }: { roadmaps: Roadmap[];
+         </section>
+ 
+         <footer className="py-14 text-center">
+-          <Link href="/rejoindre" className="inline-block bg-pop text-forest font-medium hover:brightness-110 px-7 py-3 rounded-full">Rejoindre le coaching</Link>
++          <Link href="/rejoindre" className="neon-btn inline-block px-7 py-3 rounded-full">Rejoindre le coaching</Link>
+           <Link href="/contact" className="block mt-4 text-sm text-mist">Nous contacter</Link>
+         </footer>
+       </div>
+diff --git a/tailwind.config.ts b/tailwind.config.ts
+index 8f24087..4f69c6f 100644
+--- a/tailwind.config.ts
++++ b/tailwind.config.ts
+@@ -9,7 +9,7 @@ const config: Config = {
+   theme: {
+     extend: {
+       colors: {
+-        pop:              '#FF5C8A',
++        pop:              '#FF1F8F',
+         forest:           '#0E130E',
+         'forest-mid':     '#141C14',
+         'forest-light':   '#1C271C',

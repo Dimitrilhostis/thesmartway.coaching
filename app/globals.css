@@ -227,3 +227,8 @@
 }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.neon-text { color: #FFD6EA; text-shadow: 0 0 4px #FF1F8F, 0 0 12px #FF1F8F, 0 0 28px #FF1F8F; }
+.neon-btn { color: #fff; border: 2px solid #FF1F8F; background: rgba(255,31,143,.14); text-shadow: 0 0 8px #FF1F8F;
+  box-shadow: 0 0 10px #FF1F8F, 0 0 32px rgba(255,31,143,.7), inset 0 0 14px rgba(255,31,143,.6); transition: box-shadow .3s; }
+.neon-btn:hover, .neon-btn:focus-visible { box-shadow: 0 0 16px #FF1F8F, 0 0 60px #FF1F8F, inset 0 0 22px #FF1F8F; }

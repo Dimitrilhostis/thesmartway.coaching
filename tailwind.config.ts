@@ -9,7 +9,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        pop:              '#FF5C8A',
+        pop:              '#FF1F8F',
         forest:           '#0E130E',
         'forest-mid':     '#141C14',
         'forest-light':   '#1C271C',
