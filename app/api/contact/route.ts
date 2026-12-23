@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     const html = `
       <div style="font-family:sans-serif;max-width:600px;margin:0 auto;color:#1a1a1a">
         <div style="background:#07110D;padding:24px 32px;border-radius:12px 12px 0 0">
-          <h1 style="color:#FF38B8;font-size:22px;margin:0;letter-spacing:2px">THE SMART WAY</h1>
+          <h1 style="color:#F4F6F0;font-size:22px;margin:0;letter-spacing:2px">THE <span style="color:#B8F36B">SMART</span> WAY</h1>
           <p style="color:#AABBB0;margin:6px 0 0;font-size:14px">Nouveau message de contact</p>
         </div>
 
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
             <tr style="border-bottom:1px solid #e5e5e5">
               <td style="padding:10px 0;color:#666;width:40%">Email</td>
               <td style="padding:10px 0;font-weight:500">
-                <a href="mailto:${esc(email)}" style="color:#FF38B8">${esc(email)}</a>
+                <a href="mailto:${esc(email)}" style="color:#123D2B">${esc(email)}</a>
               </td>
             </tr>
             <tr style="border-bottom:1px solid #e5e5e5">
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
             </tr>
           </table>
 
-          <h3 style="font-size:14px;color:#FF38B8;margin:24px 0 12px;text-transform:uppercase;letter-spacing:1px">
+          <h3 style="font-size:14px;color:#123D2B;margin:24px 0 12px;text-transform:uppercase;letter-spacing:1px">
             Message
           </h3>
 

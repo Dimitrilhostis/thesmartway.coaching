@@ -9,18 +9,18 @@
   --color-forest-mid: 18 61 43;
   --color-forest-light: 24 63 48;
   --color-surface: 13 26 19;
-  --color-accent: 255 56 184;
-  --color-accent-hover: 233 35 162;
-  --color-accent-active: 201 27 139;
+  --color-accent: 184 243 107;
+  --color-cta: 255 56 184;
+  --color-cta-hover: 233 35 162;
+  --color-cta-active: 201 27 139;
   --color-lime: 184 243 107;
   --color-cream: 244 246 240;
   --color-secondary: 170 187 176;
   --color-border: 41 75 58;
-  --color-danger: 255 56 184;
+  --color-danger: 170 187 176;
   --radius-card: 16px;
   --motion-fast: 200ms;
   --gradient-forest-depth: linear-gradient(115deg, #07110D 0%, #123D2B 65%, #1B6041 100%);
-  --gradient-neon-energy: linear-gradient(110deg, #07110D 0%, #123D2B 55%, #FF38B8 145%);
   --gradient-natural-performance: linear-gradient(110deg, #123D2B 0%, #1D6846 55%, #B8F36B 100%);
 }
 
@@ -104,7 +104,7 @@
 
   .btn-primary {
     min-height: 52px;
-    background: rgb(var(--color-accent));
+    background: rgb(var(--color-cta));
     color: rgb(var(--color-forest));
     border: none;
     border-radius: 10px;
@@ -119,11 +119,11 @@
     gap: 0.4em;
   }
   .btn-primary:hover {
-    background: rgb(var(--color-accent-hover));
+    background: rgb(var(--color-cta-hover));
     transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgb(var(--color-accent) / 0.16);
+    box-shadow: 0 8px 24px rgb(var(--color-cta) / 0.16);
   }
-  .btn-primary:active  { background: rgb(var(--color-accent-active)); transform: translateY(0) scale(0.98); }
+  .btn-primary:active  { background: rgb(var(--color-cta-active)); transform: translateY(0) scale(0.98); }
   .btn-primary:disabled { opacity: 0.40; cursor: not-allowed; transform: none; }
 
   .btn-ghost {
@@ -186,12 +186,12 @@
     align-items: center;
     justify-content: center;
     border-radius: 10px;
-    background: rgb(var(--color-accent));
+    background: rgb(var(--color-cta));
     color: rgb(var(--color-forest));
     font-weight: 600;
     transition: background var(--motion-fast) ease, transform var(--motion-fast) ease;
   }
-  .neon-btn:hover { background: rgb(var(--color-accent-hover)); transform: translateY(-2px); }
+  .neon-btn:hover { background: rgb(var(--color-cta-hover)); transform: translateY(-2px); }
 }
 
 @layer utilities {
