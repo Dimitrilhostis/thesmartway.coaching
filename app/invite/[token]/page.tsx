@@ -358,7 +358,7 @@ export default function InvitePage() {
             </div>
 
             <Link href="/login?view=login"
-              className="w-full py-3 rounded-xl bg-cta text-forest font-semibold text-sm text-center transition-colors hover:bg-cta-hover">
+              className="btn-primary w-full py-3 rounded-xl text-sm text-center">
               Accéder à mon espace →
             </Link>
           </div>
@@ -653,7 +653,7 @@ export default function InvitePage() {
                   {error && <p className="text-red-400 text-sm mt-2">{error}</p>}
 
                   <button onClick={handleSubmit} disabled={loading}
-                    className="w-full py-3 rounded-xl bg-cta text-forest font-semibold mt-4 transition-colors hover:bg-cta-hover disabled:opacity-50 disabled:cursor-not-allowed">
+                    className="btn-primary w-full py-3 rounded-xl mt-4">
                     {loading
                       ? 'Création du compte...'
                       : <><span className="font-bold text-2xl">→</span> Créer mon compte 🎯</>}
