@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/outils/timer',
     scope: '/',
     display: 'standalone',
-    background_color: '#0D110E',
-    theme_color: '#0D110E',
+    background_color: '#07110D',
+    theme_color: '#07110D',
     icons: [
       {
         src: '/icon.png',

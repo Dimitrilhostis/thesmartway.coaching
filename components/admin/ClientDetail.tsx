@@ -270,7 +270,7 @@ function NotesTab({ note, clientId }: { note: CoachNote | null; clientId: string
         onChange={e => setContent(e.target.value)}
         placeholder="Notes privées sur ce client…"
         rows={10}
-        className="w-full bg-transparent border border-[#28332B] rounded-xl px-4 py-3 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors resize-none"
+        className="w-full bg-surface/75 border border-border rounded-xl px-4 py-3 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors resize-none"
       />
       <div className="flex justify-end">
         <button

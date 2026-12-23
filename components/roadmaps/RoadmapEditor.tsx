@@ -67,7 +67,7 @@ export default function RoadmapEditor({ slug, initialData }: Props) {
       <div style={{ position: "fixed", bottom: 12, left: 12, zIndex: 1000 }}>
         <Link
           href="/admin/roadmaps"
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[#111713]/90 text-cream border border-[#28332B] hover:bg-[#202A22] shadow-md transition-all"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-forest/90 text-cream border border-border hover:bg-forest-mid shadow-md transition-all"
         >
           <ArrowLeft size={13} />
           Sortir
@@ -80,7 +80,7 @@ export default function RoadmapEditor({ slug, initialData }: Props) {
           onClick={save}
           disabled={saving}
           className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium shadow-md transition-all ${
-            saved ? "bg-[#C88A84] text-[#111713]" : "bg-[#111713]/90 text-cream border border-[#28332B] hover:bg-[#202A22]"
+            saved ? "bg-accent text-forest" : "bg-forest/90 text-cream border border-border hover:bg-forest-mid"
           }`}
         >
           {saved ? <Check size={13} /> : <Save size={13} />}

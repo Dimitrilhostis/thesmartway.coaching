@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="relative min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[#0D110E] text-cream">
+    <main className="relative min-h-screen flex flex-col items-center justify-center px-4 py-10 text-cream">
       <div className="w-full max-w-xl">
         <div className="text-center mb-8">
           <h1 className="font-display text-4xl tracking-widest text-cream">

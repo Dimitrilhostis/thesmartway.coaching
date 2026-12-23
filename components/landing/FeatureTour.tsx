@@ -53,7 +53,7 @@ const FEATURES = [
   },
 ]
 
-function Panel({ f, horizontal }: { f: (typeof FEATURES)[number]; horizontal: boolean }) {
+function Panel({ f, horizontal, reduce }: { f: (typeof FEATURES)[number]; horizontal: boolean; reduce: boolean }) {
   const content = (
     <div className="grid lg:grid-cols-[1fr_1.25fr] gap-8 lg:gap-14 items-center max-w-6xl mx-auto w-full">
       <div>
@@ -81,11 +81,11 @@ function Panel({ f, horizontal }: { f: (typeof FEATURES)[number]; horizontal: bo
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 50 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={reduce ? false : { opacity: 0, y: 50 }}
+      whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.8, ease }}
-      className="rounded-3xl border border-[#28332B] bg-forest/60 backdrop-blur-xl p-6"
+      transition={reduce ? { duration: 0 } : { duration: 0.8, ease }}
+      className="rounded-3xl border border-border bg-forest-mid/30 backdrop-blur-xl p-6"
     >
       {content}
     </motion.div>
@@ -95,7 +95,7 @@ function Panel({ f, horizontal }: { f: (typeof FEATURES)[number]; horizontal: bo
 export default function FeatureTour() {
   const ref = useRef<HTMLElement>(null)
   const isDesktop = useMediaQuery('(min-width: 1024px)')
-  const reduce = useReducedMotion()
+  const reduce = useReducedMotion() ?? false
   const horizontal = isDesktop && !reduce
   const n = FEATURES.length
 
@@ -132,7 +132,7 @@ export default function FeatureTour() {
         <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-center gap-8 pt-20">
           {heading}
           <motion.div style={{ x }} className="flex w-max">
-            {FEATURES.map(f => <Panel key={f.id} f={f} horizontal />)}
+            {FEATURES.map(f => <Panel key={f.id} f={f} horizontal reduce={reduce} />)}
           </motion.div>
           <div className="max-w-6xl mx-auto w-full px-16">
             <div className="h-px bg-cream/10 relative">
@@ -157,7 +157,7 @@ export default function FeatureTour() {
         <div className="py-20 flex flex-col gap-10">
           {heading}
           <div className="px-5 flex flex-col gap-6">
-            {FEATURES.map(f => <Panel key={f.id} f={f} horizontal={false} />)}
+            {FEATURES.map(f => <Panel key={f.id} f={f} horizontal={false} reduce={reduce} />)}
           </div>
         </div>
       )}

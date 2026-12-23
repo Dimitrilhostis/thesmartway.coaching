@@ -99,7 +99,7 @@ function ExerciseRow({
 
       <button
         onClick={onRemove}
-        className="opacity-0 group-hover:opacity-100 p-1 text-muted hover:text-red-400 transition-all rounded"
+        className="opacity-0 group-hover:opacity-100 p-1 text-muted hover:text-accent transition-all rounded"
         title="Supprimer"
       >
         <X size={14} />
@@ -257,7 +257,7 @@ function WeekBlock({
         {canRemove && (
           <button
             onClick={onRemove}
-            className="p-1.5 text-dim hover:text-red-400 transition-colors rounded ml-2"
+            className="p-1.5 text-dim hover:text-accent transition-colors rounded ml-2"
             title="Supprimer cette semaine"
           >
             <Trash2 size={14} />
@@ -487,7 +487,7 @@ export default function ProgramEditor({
 
       {/* Erreur */}
       {error && (
-        <div className="glass-pill px-4 py-2.5 text-sm text-red-400 border border-red-500/20 flex items-center justify-between">
+        <div className="glass-pill px-4 py-2.5 text-sm text-danger border border-danger/20 flex items-center justify-between">
           {error}
           <button onClick={() => setError(null)}>
             <X size={14} />
@@ -506,7 +506,7 @@ export default function ProgramEditor({
             value={phaseName}
             onChange={e => setPhaseName(e.target.value)}
             placeholder="Prise de masse, Sèche…"
-            className="bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors"
+            className="bg-surface/75 border border-border rounded-xl px-3 py-2.5 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors"
           />
         </div>
 
@@ -520,7 +520,7 @@ export default function ProgramEditor({
             min={1}
             max={52}
             onChange={e => setWeekCount(Number(e.target.value))}
-            className="bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors"
+            className="bg-surface/75 border border-border rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors"
           />
         </div>
 
@@ -532,7 +532,7 @@ export default function ProgramEditor({
             type="date"
             value={startDate}
             onChange={e => setStartDate(e.target.value)}
-            className="bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors"
+            className="bg-surface/75 border border-border rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors"
           />
           <span className="text-xs text-dim">Laisser vide = brouillon</span>
         </div>

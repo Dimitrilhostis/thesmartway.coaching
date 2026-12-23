@@ -6,7 +6,7 @@ import { formatPrice } from '@/lib/types'
 import { ease } from './Video'
 
 const cardClass =
-  'relative flex flex-col h-full rounded-3xl border border-[#28332B] bg-forest/70 backdrop-blur-xl p-7 transition-colors duration-300 hover:border-accent'
+  'relative flex flex-col h-full rounded-3xl border border-border bg-surface/90 backdrop-blur-xl p-7 transition-all duration-200 hover:-translate-y-1 hover:border-accent/55 hover:bg-forest-mid/30'
 
 function TiltCard({ href, index, children }: { href: string; index: number; children: React.ReactNode }) {
   const reduce = useReducedMotion()
@@ -17,10 +17,10 @@ function TiltCard({ href, index, children }: { href: string; index: number; chil
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 60, rotate: index % 2 ? 2 : -2 }}
-      whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+      initial={reduce ? false : { opacity: 0, y: 60, rotate: index % 2 ? 2 : -2 }}
+      whileInView={reduce ? undefined : { opacity: 1, y: 0, rotate: 0 }}
       viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.8, delay: index * 0.1, ease }}
+      transition={reduce ? { duration: 0 } : { duration: 0.8, delay: index * 0.1, ease }}
       style={reduce ? undefined : { rotateX, rotateY, transformPerspective: 900 }}
       onMouseMove={e => {
         const r = e.currentTarget.getBoundingClientRect()

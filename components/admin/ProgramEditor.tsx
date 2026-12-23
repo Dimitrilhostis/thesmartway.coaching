@@ -60,12 +60,12 @@ function ExerciseRow({ ex, onChange, onRemove }: {
         type="text" value={ex.name}
         onChange={e => onChange({ ...ex, name: e.target.value })}
         placeholder="Exercice…"
-        className="flex-1 min-w-0 bg-transparent border border-border rounded-lg px-3 py-1.5 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors"
+        className="flex-1 min-w-0 bg-surface/75 border border-border rounded-lg px-3 py-1.5 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors"
       />
       <input
         type="number" value={ex.sets} min={1}
         onChange={e => onChange({ ...ex, sets: Number(e.target.value) })}
-        className="w-14 shrink-0 bg-transparent border border-border rounded-lg px-2 py-1.5 text-sm text-cream text-center focus:outline-none focus:border-accent/40 transition-colors"
+        className="w-14 shrink-0 bg-surface/75 border border-border rounded-lg px-2 py-1.5 text-sm text-cream text-center focus:outline-none focus:border-accent/40 transition-colors"
         title="Séries"
       />
       <span className="text-dim text-xs shrink-0">×</span>
@@ -73,12 +73,12 @@ function ExerciseRow({ ex, onChange, onRemove }: {
         type="text" value={ex.reps}
         onChange={e => onChange({ ...ex, reps: e.target.value })}
         placeholder="8-12"
-        className="w-20 shrink-0 bg-transparent border border-border rounded-lg px-2 py-1.5 text-sm text-cream text-center focus:outline-none focus:border-accent/40 transition-colors"
+        className="w-20 shrink-0 bg-surface/75 border border-border rounded-lg px-2 py-1.5 text-sm text-cream text-center focus:outline-none focus:border-accent/40 transition-colors"
         title="Reps"
       />
       <button
         onClick={onRemove}
-        className="opacity-0 group-hover:opacity-100 p-1 text-muted hover:text-red-400 transition-all rounded shrink-0"
+        className="opacity-0 group-hover:opacity-100 p-1 text-muted hover:text-accent transition-all rounded shrink-0"
       >
         <X size={14} />
       </button>
@@ -123,7 +123,7 @@ function DayCard({ day, onChange, onRemove, showRemove, label }: {
           <span className="flex-1 text-sm text-dim italic">Repos</span>
         )}
         {showRemove && onRemove && (
-          <button onClick={onRemove} className="p-1 text-dim hover:text-red-400 transition shrink-0">
+          <button onClick={onRemove} className="p-1 text-dim hover:text-accent transition shrink-0">
             <Trash2 size={13} />
           </button>
         )}
@@ -294,7 +294,7 @@ export default function ProgramEditor({ clientId, clientName, existingProgram, o
 
       {/* Erreur */}
       {error && (
-        <div className="glass-pill px-4 py-2.5 text-sm text-red-400 border border-red-500/20 flex items-center justify-between gap-3">
+        <div className="glass-pill px-4 py-2.5 text-sm text-danger border border-danger/20 flex items-center justify-between gap-3">
           {error} <button onClick={() => setError(null)}><X size={14} /></button>
         </div>
       )}
@@ -304,7 +304,7 @@ export default function ProgramEditor({ clientId, clientName, existingProgram, o
         <div className="flex flex-col gap-1.5 lg:col-span-2">
           <label className="text-xs text-dim uppercase tracking-wider">Nom de la phase</label>
           <input type="text" value={phaseName} onChange={e => setPhaseName(e.target.value)} placeholder="Prise de masse, Sèche…"
-            className="bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors" />
+            className="bg-surface/75 border border-border rounded-xl px-3 py-2.5 text-sm text-cream placeholder:text-dim focus:outline-none focus:border-accent/40 transition-colors" />
         </div>
 
         {/* Toggle mode */}
@@ -325,7 +325,7 @@ export default function ProgramEditor({ clientId, clientName, existingProgram, o
         <div className="flex flex-col gap-1.5">
           <label className="text-xs text-dim uppercase tracking-wider">Date de départ</label>
           <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
-            className="bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors" />
+            className="bg-surface/75 border border-border rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors" />
           <span className="text-xs text-dim">Vide = brouillon</span>
         </div>
       </div>
@@ -337,7 +337,7 @@ export default function ProgramEditor({ clientId, clientName, existingProgram, o
             <div className="flex flex-col gap-1.5">
               <label className="text-xs text-dim uppercase tracking-wider">Durée (semaines)</label>
               <input type="number" value={weekCount} min={1} max={52} onChange={e => setWeekCount(Number(e.target.value))}
-                className="w-32 bg-transparent border border-[#28332B] rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors" />
+                className="w-32 bg-surface/75 border border-border rounded-xl px-3 py-2.5 text-sm text-cream focus:outline-none focus:border-accent/40 transition-colors" />
             </div>
             <div className="flex items-center gap-3 text-xs text-dim mt-5">
               <span className="flex items-center gap-1.5"><Dumbbell size={12} className="text-accent" /> Entraînement</span>
@@ -421,7 +421,7 @@ export default function ProgramEditor({ clientId, clientName, existingProgram, o
           })}
 
           <button onClick={addFullWeek}
-            className="w-full rounded-xl border border-dashed border-[#28332B] py-3 text-xs text-dim hover:text-accent hover:border-accent/30 transition flex items-center justify-center gap-2">
+            className="w-full rounded-xl border border-dashed border-border py-3 text-xs text-dim hover:text-accent hover:border-accent/30 transition flex items-center justify-center gap-2">
             <Plus size={12} /> Ajouter une semaine complète
           </button>
 

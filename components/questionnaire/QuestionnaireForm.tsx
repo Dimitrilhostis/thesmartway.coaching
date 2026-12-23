@@ -118,7 +118,7 @@ export default function QuestionnaireForm({ token, firstName, initialAnswers }: 
                 type="checkbox"
                 checked={consent}
                 onChange={e => { setConsent(e.target.checked); setError('') }}
-                className="mt-1 h-4 w-4 accent-[#C88A84] shrink-0"
+                className="mt-1 h-4 w-4 accent-accent shrink-0"
               />
               <span className="leading-relaxed text-muted">
                 J’accepte que The Smart Way collecte et conserve mes réponses (dont des informations liées à ma santé :
@@ -228,7 +228,7 @@ function QuestionField({
               onClick={() => onChange(n)}
               className={`py-2.5 rounded-xl text-sm border transition-all ${
                 value === n
-                  ? 'bg-accent text-[#111713] border-accent font-semibold'
+                  ? 'bg-accent text-forest border-accent font-semibold'
                   : 'bg-white/[0.03] text-muted border-border hover:border-accent/40'
               }`}
             >

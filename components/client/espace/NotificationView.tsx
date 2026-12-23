@@ -101,7 +101,7 @@ export default function NotificationsView({
             return (
               <button key={n.id} onClick={() => unread && markRead([n.id])}
                 className={`glass-light p-3.5 flex items-start gap-3 text-left w-full ${unread ? 'border-accent/25' : ''}`}>
-                <div className="w-8 h-8 rounded-xl bg-white/5 border border-[#28332B] flex items-center justify-center shrink-0" style={{ fontSize: '14px' }}>
+                <div className="w-8 h-8 rounded-xl bg-white/5 border border-border flex items-center justify-center shrink-0" style={{ fontSize: '14px' }}>
                   {ICONS[n.type] ?? '📌'}
                 </div>
                 <div className="flex-1 min-w-0">

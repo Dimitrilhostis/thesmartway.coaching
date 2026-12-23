@@ -149,7 +149,7 @@ export default function NewsFeed({ news }: { news: DailyNews | null }) {
             className="glass-light p-3.5 flex items-start gap-3 text-left w-full transition-colors hover:border-accent/30"
           >
             <div
-              className="w-8 h-8 rounded-xl bg-white/5 border border-[#28332B] flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-xl bg-white/5 border border-border flex items-center justify-center shrink-0"
               style={{ fontSize: '14px' }}
               aria-hidden
             >

@@ -6,7 +6,7 @@ import "../../node_modules/@excalidraw/excalidraw/dist/prod/index.css";
 
 const Excalidraw = dynamic(
   () => import("@excalidraw/excalidraw").then((m) => m.Excalidraw),
-  { ssr: false, loading: () => <div style={{ background: "#0D110E", width: "100%", height: "100%" }} /> }
+  { ssr: false, loading: () => <div className="bg-forest w-full h-full" /> }
 );
 
 interface Props {

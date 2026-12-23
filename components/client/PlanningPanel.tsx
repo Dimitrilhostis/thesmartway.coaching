@@ -346,7 +346,7 @@ function MonthView({
               key={day.date}
               className={`
                 aspect-square rounded-lg p-1 flex flex-col gap-0.5 relative
-                ${isTraining ? 'bg-accent/8 border border-[#28332B]' : 'border border-white/3'}
+                ${isTraining ? 'bg-accent/8 border border-border' : 'border border-white/3'}
                 ${isToday ? 'ring-1 ring-accent/60' : ''}
               `}
             >

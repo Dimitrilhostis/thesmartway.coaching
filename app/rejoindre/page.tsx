@@ -6,7 +6,7 @@ import { Suspense } from 'react'
 
 export default function RejoindrePage() {
   return (
-    <main className="relative min-h-screen flex flex-col justify-center px-4 bg-[#0D110E] text-cream overflow-hidden">
+    <main className="relative min-h-screen flex flex-col justify-center px-4 text-cream overflow-hidden">
 
       {/* WRAPPER FLEX CENTRÉ */}
       <div className="relative w-full max-w-3xl mx-auto flex flex-col">
@@ -34,9 +34,9 @@ export default function RejoindrePage() {
         ">
           <div className="
             w-full
-            rounded-[34px]
-            border border-[#28332B]
-            bg-[#111713]/75
+            rounded-2xl
+            border border-border
+            bg-card/80
             backdrop-blur-[12px]
             shadow-[0_20px_80px_rgba(0,0,0,0.4)]
             p-5 md:p-7

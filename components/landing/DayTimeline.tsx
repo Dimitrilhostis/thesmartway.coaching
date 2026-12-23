@@ -1,6 +1,6 @@
 'use client'
 import { useRef } from 'react'
-import { motion, useScroll, useSpring } from 'framer-motion'
+import { motion, useReducedMotion, useScroll, useSpring } from 'framer-motion'
 import { cn } from './cn'
 import { ease } from './Video'
 
@@ -14,6 +14,7 @@ const DAY = [
 
 export default function DayTimeline() {
   const ref = useRef<HTMLElement>(null)
+  const reduce = useReducedMotion()
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 70%', 'end 60%'] })
   const line = useSpring(scrollYProgress, { stiffness: 120, damping: 30 })
 
@@ -28,7 +29,7 @@ export default function DayTimeline() {
 
       <ol className="relative">
         <div aria-hidden className="absolute left-3 md:left-1/2 top-0 bottom-0 w-px bg-cream/10">
-          <motion.div style={{ scaleY: line }} className="absolute inset-0 origin-top bg-pop" />
+          <motion.div style={reduce ? { scaleY: 1 } : { scaleY: line }} className="absolute inset-0 origin-top bg-lime" />
         </div>
 
         {DAY.map((d, i) => {
@@ -36,10 +37,10 @@ export default function DayTimeline() {
           return (
             <motion.li
               key={d.time}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={reduce ? false : { opacity: 0, y: 40 }}
+              whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.6 }}
-              transition={{ duration: 0.7, ease }}
+              transition={reduce ? { duration: 0 } : { duration: 0.7, ease }}
               className="relative grid md:grid-cols-2 gap-6 pl-12 md:pl-0 pb-14 last:pb-0"
             >
               <span aria-hidden className="absolute left-3 md:left-1/2 top-3 w-3 h-3 -translate-x-1/2 rounded-full bg-forest border-2 border-pop" />

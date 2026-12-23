@@ -111,7 +111,7 @@ export function Field(props: React.InputHTMLAttributes<HTMLInputElement>) {
     return (
       <option
         {...props}
-        className="bg-[#0D110E] text-dim hover:bg-dim hover:text-cream"
+        className="bg-forest text-muted hover:bg-forest-mid hover:text-cream"
       >
         {children}
       </option>

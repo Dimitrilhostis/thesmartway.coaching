@@ -51,7 +51,7 @@ export default function ImmersiveOverlay({
 
   const themeStyles = {
     dark: {
-      shell: 'bg-[#0D110E] text-cream',
+      shell: 'bg-forest text-cream',
       panel:
         'bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.03),transparent_45%)]',
       blur: 'backdrop-blur-[12px]',
@@ -65,7 +65,7 @@ export default function ImmersiveOverlay({
       badgeSoft: 'border-white/10 bg-white/5 text-mist',
 
       progressTrack: 'bg-white/8 ring-1 ring-white/6',
-      progressBar: 'bg-accent',
+      progressBar: 'bg-lime',
 
       button:
         'border border-accent bg-accent/10 text-accent hover:bg-accent/15',
@@ -86,7 +86,7 @@ export default function ImmersiveOverlay({
       badgeSoft: 'border-black/8 bg-white/55 text-[#626A61]',
 
       progressTrack: 'bg-black/5 ring-1 ring-black/6',
-      progressBar: 'bg-[#C88A84]',
+      progressBar: 'bg-accent',
 
       button:
         'border border-[#8E968C] bg-white/55 text-[#28332B] hover:bg-white/75',
@@ -106,7 +106,7 @@ export default function ImmersiveOverlay({
       badgeSoft: 'border-black/10 bg-white/28 text-black/75',
 
       progressTrack: 'bg-white/20 ring-black/8',
-      progressBar: 'bg-[#C88A84]',
+      progressBar: 'bg-accent',
 
       button:
         'text-black border border-black/10 bg-white/28 hover:bg-sage/40',

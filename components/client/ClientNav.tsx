@@ -134,7 +134,7 @@ export default function ClientNav({ user }: { user: User | null }) {
         {/* Panel */}
         <div className="absolute inset-0 flex flex-col px-4 pt-[calc(3.5rem+1rem)] pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div
-            className="glass-dark border border-accent/10 shadow-glass flex-1 rounded-[2rem] p-4 flex flex-col"
+            className="glass-dark border border-accent/10 shadow-glass flex-1 rounded-2xl p-4 flex flex-col"
             onClick={e => e.stopPropagation()}
           >
             {/* Top links */}

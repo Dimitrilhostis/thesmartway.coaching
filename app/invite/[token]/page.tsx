@@ -349,7 +349,7 @@ export default function InvitePage() {
               </div>
             </div>
 
-            <div className="glass-light rounded-2xl px-4 py-3 border border-[#28332B]">
+            <div className="glass-light rounded-2xl px-4 py-3 border border-border">
               <p className="text-xs text-accent uppercase tracking-wider mb-1">À retenir</p>
               <p className="text-xs text-dim leading-relaxed">
                 Connecte-toi sur <span className="text-cream">/login</span> avec ton email et ton mot de passe,
@@ -358,7 +358,7 @@ export default function InvitePage() {
             </div>
 
             <Link href="/login?view=login"
-              className="w-full py-3 rounded-2xl bg-accent text-[#111713] font-semibold text-sm text-center hover:opacity-90 transition">
+              className="w-full py-3 rounded-xl bg-accent text-forest font-semibold text-sm text-center transition-colors hover:bg-accent-hover">
               Accéder à mon espace →
             </Link>
           </div>
@@ -653,7 +653,7 @@ export default function InvitePage() {
                   {error && <p className="text-red-400 text-sm mt-2">{error}</p>}
 
                   <button onClick={handleSubmit} disabled={loading}
-                    className="w-full py-3 rounded-2xl bg-accent text-[#111713] font-semibold mt-4 hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    className="w-full py-3 rounded-xl bg-accent text-forest font-semibold mt-4 transition-colors hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed">
                     {loading
                       ? 'Création du compte...'
                       : <><span className="font-bold text-2xl">→</span> Créer mon compte 🎯</>}

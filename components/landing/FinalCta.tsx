@@ -1,7 +1,7 @@
 'use client'
 import { useRef } from 'react'
 import Link from 'next/link'
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { ease } from './Video'
 
 const STEPS = [
@@ -12,6 +12,7 @@ const STEPS = [
 
 export default function FinalCta() {
   const ref = useRef<HTMLElement>(null)
+  const reduce = useReducedMotion()
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'center center'] })
   const scale = useTransform(scrollYProgress, [0, 1], [0.8, 1])
   const opacity = useTransform(scrollYProgress, [0, 0.6], [0, 1])
@@ -22,11 +23,11 @@ export default function FinalCta() {
         {STEPS.map((s, i) => (
           <motion.div
             key={s.label}
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={reduce ? false : { opacity: 0, y: 30 }}
+            whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.6, delay: i * 0.12, ease }}
-            className="rounded-3xl border border-[#28332B] bg-forest/60 backdrop-blur-xl p-6"
+            transition={reduce ? { duration: 0 } : { duration: 0.6, delay: i * 0.12, ease }}
+            className="rounded-2xl border border-border bg-surface/90 backdrop-blur-xl p-6 transition-colors duration-200 hover:border-border-light"
           >
             <p className="text-xs uppercase tracking-[0.2em] text-accent">{s.label}</p>
             <h3 className="font-display text-3xl text-cream mt-3">{s.title}</h3>
@@ -35,7 +36,7 @@ export default function FinalCta() {
         ))}
       </div>
 
-      <motion.div style={{ scale, opacity }} className="text-center">
+      <motion.div style={reduce ? { scale: 1, opacity: 1 } : { scale, opacity }} className="text-center">
         <h2 className="font-display text-[17vw] md:text-[9rem] leading-[0.85] text-cream">
           Fais-le<br />
           <span className="text-accent">intelligemment.</span>
